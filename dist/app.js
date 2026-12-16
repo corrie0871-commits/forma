@@ -50,7 +50,7 @@ function navTools(){
  return `<div class="tools">${button('lang',t('EN','中文'),'lang','aria-label="'+t('Switch to English','切换中文')+'"')}${button('account',cloud.user?t('我的账户','Account'):t('登录','Sign in'),'signin')}</div>`;
 }
 function footer(){
- return `<footer><div>${brand()}<span>© 2026 FORMA Coach</span></div><div><a href="/guide.html${en?'?lang=en':''}">${t('使用指南','Guide')}</a><a href="/privacy.html${en?'?lang=en':''}">${t('隐私说明','Privacy')}</a>${button('analytics',t('统计偏好','Analytics'))}</div><div><a href="https://metaver.vip/" rel="noopener">Andy</a><a href="https://www.a6no1.cn/" rel="noopener">${t('安迪星觉','AndyAwake')}</a><span>${t('微信','WeChat')} · AIPMAndy</span></div></footer>`;
+ return `<footer><div>${brand()}<span>© 2026 FORMA Coach</span></div><div><a href="/guide.html${en?'?lang=en':''}">${t('使用指南','Guide')}</a><a href="/privacy.html${en?'?lang=en':''}">${t('隐私说明','Privacy')}</a>${button('analytics',t('统计偏好','Analytics'))}</div></footer>`;
 }
 const picture=`<img class="photo" width="1536" height="1024" fetchpriority="high" src="assets/strength-1536.webp" srcset="assets/strength-800.webp 800w,assets/strength-1536.webp 1536w" sizes="100vw" alt="">`;
 function landing(){
