@@ -1,0 +1,265 @@
+// Run with "node --test tests/browser.mjs" and Playwright + Chrome installed.
+// The fixture serves a standalone, in-memory local site without production
+// credentials. Block every outbound browser request that is not on its origin.
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {randomBytes} from 'node:crypto';
+import {createServer} from 'node:net';
+import {once} from 'node:events';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import {readFile} from 'node:fs/promises';
+import {createApp} from '../server/main.mjs';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require(require.resolve('playwright',{paths:[
+ import.meta.dirname,join(homedir(),'.cache/codex-runtimes/codex-primary-runtime/dependencies/node')
+]}));
+
+async function fixture(t){
+ const probe=createServer();
+ probe.listen(0,'127.0.0.1');
+ await once(probe,'listening');
+ const port=probe.address().port,origin='http://127.0.0.1:'+port;
+ await new Promise(resolve=>probe.close(resolve));
+ const app=createApp({origin,dbPath:':memory:',production:false,dataKey:randomBytes(32).toString('hex'),
+  aiBaseUrl:'',aiKey:'',aiModel:'',oauth:{},adminKey:''});
+ t.after(()=>app.close());
+ app.server.listen(port,'127.0.0.1');
+ await once(app.server,'listening');
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
+ t.after(()=>browser.close());
+ return {origin,browser,db:app.db};
+}
+
+for(const mobile of [false,true])test((mobile?'Mobile 390×844':'Desktop 1440×900')+' · workout, sync, coaching and privacy',async t=>{
+ const {browser,origin,db}=await fixture(t);
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:900},
+  isMobile:mobile,hasTouch:mobile,locale:'zh-CN',reducedMotion:'reduce',serviceWorkers:'block'});
+ const errors=[],blocked=[],metrics=[],stages=[];
+ await context.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==origin){blocked.push(url.origin);return route.abort()}
+  return route.continue();
+ });
+ const page=await context.newPage();
+ page.setDefaultTimeout(4500);
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('response',res=>{
+  const {pathname}=new URL(res.url());
+  if(res.status()>=400&&!(pathname==='/api/me'&&res.status()===401))errors.push(pathname+' '+res.status());
+  if(pathname==='/api/metrics')metrics.push(res.request().postDataJSON());
+ });
+ const $=selector=>page.locator(selector);
+ const btn=(key,scope='')=>$(scope+' [data-do="'+key+'"]').first();
+ const click=(key,scope)=>btn(key,scope).click();
+ const submit=id=>$('#'+id+' button[type=submit]').click();
+ const choose=(name,value)=>$('#modal label:has(input[name="'+name+'"][value="'+value+'"])').click();
+ const go=async name=>{
+  await $('header nav a[href="#'+name+'"]').first().click();
+  await page.waitForURL(url=>url.hash==='#'+name);
+ };
+ const close=()=>click('close','#modal');
+ const stage=async label=>{
+  stages.push(label);
+  const extra=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+  assert.ok(extra<=1,label+' horizontal overflow '+extra+'px');
+ };
+ const cloud=async()=>{
+  await $('[data-sync]').filter({hasText:/云端已保存|Synced/}).first().waitFor();
+  const res=await context.request.get(origin+'/api/me');
+  assert.equal(res.status(),200);
+  return (await res.json()).state;
+ };
+ const guest=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1')).state);
+ const account=()=>click('account','header');
+ const username=mobile?'qa_mobile':'qa_desktop',password='Local-only-pass-2026';
+ async function credentials(){
+  await $('#auth [name=username]').fill(username);await $('#auth [name=password]').fill(password);
+ }
+ const sensitive=new RegExp(username+'|'+password+'|73[.]6|7[.]4|waist|sleep|effort|consent|knee|膝盖','i');
+ t.after(()=>t.diagnostic(JSON.stringify({stages,errors,blocked,events:metrics.map(d=>d.action)})));
+ await page.goto(origin+'/');
+ await btn('generate').waitFor();
+ await stage('landing');
+ assert.equal(await btn('duration-15').getAttribute('aria-pressed'),'true');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('forma-metrics-id')),null);
+ if(mobile){
+  await click('analytics','footer');
+  await Promise.all([page.waitForResponse('**/api/metrics'),click('analyticsYes','#modal')]);
+  assert.equal(metrics[0].action,'landing');
+ }
+ await click('duration-35');await click('generate');
+ await btn('begin').waitFor();
+ await stage('generated');
+ assert.equal(await $('.move').count(),5);
+ assert.equal((await guest()).minutes,'35');
+ await click('profile');
+ await choose('gear','band');await choose('frequency','4');await choose('level','regular');await choose('diet','plant');await submit('prefs');
+ assert.equal((await guest()).gear,'band');
+ await go('coach');await click('tip-time');
+ assert.equal((await guest()).short,false);
+ await click('apply-time','#modal');await btn('begin').waitFor();
+ assert.equal((await guest()).minutes,'35');
+ assert.equal((await guest()).short,true);
+ await go('coach');await click('tip-body');await click('apply-body','#modal');await btn('begin').waitFor();
+ assert.equal((await guest()).bodyOnly,true);
+ await go('coach');await click('unwell');assert.equal(await $('#adjust [name=ready]:checked').inputValue(),'pause');await submit('adjust');await btn('checkin').waitFor();
+ assert.equal(await btn('begin').count(),0);
+ assert.equal(await $('.move').count(),0);
+ await click('checkin');await choose('ready','good');await submit('adjust');await btn('begin').waitFor();
+ const first=await $('.move summary').first().innerText();
+ await click('swap-0');assert.notEqual(await $('.move summary').first().innerText(),first);
+ await click('begin');
+ await stage('guided');
+ assert.match(await $('#timer').innerText(),/^\d{2}:\d{2}$/);
+ await click('pause');assert.match(await btn('pause').innerText(),/继续/);
+ await click('pause');await click('next-0');await close();await page.reload();
+ await btn('begin').waitFor();assert.equal((await guest()).steps,1);
+ await click('begin');
+ for(let i=1;i<5;i++)await click('next-'+i,'#modal');
+ await choose('effort','1');await $('#finish [name=duration]').fill('14');await submit('finish');
+ await $('#modal .complete').waitFor();
+ assert.equal((await guest()).steps,31);assert.equal((await guest()).sessionMinutes,14);
+ await stage('workout finished');
+ await click('account','#modal');await click('register','#modal');await credentials();
+ await $('#auth [name=consent]').check();await submit('auth');
+ await $('#modal code').waitFor();
+ assert.ok((await $('#modal code').innerText()).length>=32);
+ await click('import','#modal');await btn('importNow','#modal').waitFor();
+ assert.equal((await cloud()).sessionMinutes,undefined);
+ await click('importNow','#modal');await $('#modal').waitFor({state:'hidden'});
+ assert.equal((await cloud()).sessionMinutes,14);
+ await page.reload();assert.equal((await cloud()).sessionMinutes,14);
+ await stage('registration and import');
+ await click('plus');await click('plus');await click('rest');
+ const actions=await cloud();assert.equal(actions.water,2);assert.ok(actions.done.includes('rest'));
+ await go('food');
+ const dish=await $('.meals h2').first().innerText();
+ await click('dish-0');
+ const substitute=await $('.meals h2').first().innerText();
+ assert.notEqual(substitute,dish);
+ await click('log-0');await click('diet-any');
+ assert.equal(await $('.meals h2').first().innerText(),substitute);
+ await click('shopping');assert.ok(await $('#modal [name=grocery]').count());await close();
+ const food=await cloud();assert.ok(food.meals[0]>=0);assert.ok(food.done.includes('meal'));
+ await stage('food');
+ await go('health');await click('record');
+ await $('#wellness [name=sleep]').fill('7.4');await $('#wellness [name=waist]').fill('73.6');await submit('wellness');
+ const health=await cloud();assert.equal(health.sleep,7.4);assert.equal(health.waist,73.6);
+ assert.deepEqual(await $('.numbers b').allTextContents(),['14','1','1','7.4']);
+ await stage('wellness');
+ const [download]=await Promise.all([page.waitForEvent('download'),click('export')]);
+ const archive=JSON.parse(await readFile(await download.path(),'utf8'));
+ assert.deepEqual(archive.state,health);assert.equal(archive.history.length,1);
+ assert.ok(!JSON.stringify(archive).includes(password));
+ await go('coach');
+ const ask=async message=>{
+  await $('#chat textarea').fill(message);
+  const [res]=await Promise.all([page.waitForResponse('**/api/coach'),$('#chat button').click()]);
+  return res.json();
+ };
+ assert.equal((await ask('今天膝盖疼，只有15分钟')).source,'safety');
+ await $('.history .reply').first().waitFor();
+ assert.equal((await ask('今天吃什么')).action,'food');
+ assert.deepEqual(await cloud(),health);
+ await stage('coach');
+ await click('lang','header');
+ assert.equal(await $('html').getAttribute('lang'),'en');
+ await $('header nav a[href="#home"]').click();await btn('share').waitFor();
+ await click('share');
+ const invite=await $('#modal input[readonly]').inputValue();
+ assert.equal(invite,origin+'/?time=15&lang=en');
+ assert.doesNotMatch(await $('#modal').innerText()+invite,sensitive);
+ // Inspect what would be copied without touching the host clipboard or sharing externally.
+ await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{
+  writeText:async text=>{window.testClipboard=text}
+ }}));
+ await click('copy','#modal');
+ const copied=await page.evaluate(()=>window.testClipboard);
+ assert.ok(copied.endsWith(invite));assert.doesNotMatch(copied,sensitive);
+ await close();
+ const recipient=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+ await recipient.route('**/*',async route=>{
+  const url=new URL(route.request().url());
+  if(url.origin!==origin){blocked.push(url.origin);return route.abort()}
+  return route.continue();
+ });
+ await recipient.addInitScript(()=>{
+  localStorage.setItem('forma-analytics','yes');
+  Object.defineProperty(navigator,'globalPrivacyControl',{value:true});
+ });
+ const friend=await recipient.newPage();
+ friend.on('pageerror',e=>errors.push(e.message));
+ friend.on('request',req=>{if(new URL(req.url()).pathname==='/api/metrics')errors.push('analytics despite GPC')});
+ await friend.goto(invite);await friend.locator('[data-do=generate]').waitFor();
+ assert.equal(await friend.locator('html').getAttribute('lang'),'en');
+ assert.equal(await friend.locator('[data-do=duration-15]').getAttribute('aria-pressed'),'true');
+ assert.equal(await friend.evaluate(()=>localStorage.getItem('forma-local-v1')),null);
+ assert.equal(await friend.evaluate(()=>localStorage.getItem('forma-metrics-id')),null);
+ assert.equal((await recipient.request.get(origin+'/api/me')).status(),401);
+ assert.doesNotMatch(await friend.locator('body').innerText(),new RegExp(username+'|'+password+'|73[.]6|7[.]4|膝盖','i'));
+ await recipient.close();
+ await stage('English and private invite');
+ if(!mobile){
+  assert.equal(metrics.length,0);assert.equal(db.prepare('SELECT count(*) n FROM usage_events').get().n,0);
+  await click('analytics','footer');await Promise.all([page.waitForResponse('**/api/metrics'),click('analyticsYes','#modal')]);
+ }
+ await Promise.all([page.waitForResponse('**/api/metrics'),click('share')]);
+ await close();
+ await click('analytics','footer');await click('analyticsNo','#modal');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('forma-metrics-id')),null);
+ const before=metrics.length;await click('share');await close();
+ await account();await click('logout','#modal');await page.waitForURL(origin+'/?lang=en');
+ await btn('generate').waitFor();await account();await credentials();await submit('auth');
+ await btn('share').waitFor();assert.deepEqual(await cloud(),health);
+ await page.reload();assert.deepEqual(await cloud(),health);
+ assert.equal(await $('html').getAttribute('lang'),'en');
+ await go('coach');
+ assert.equal((await ask('My chest hurts and I have 15 minutes')).source,'safety');
+ assert.equal((await ask('No equipment today')).action,'body');
+ assert.deepEqual(await cloud(),health);
+ assert.equal(metrics.length,before);
+ assert.ok(metrics.some(d=>d.action==='share_created'));
+ for(const data of metrics){
+  assert.deepEqual(Object.keys(data).sort(),['action','optIn','visitor']);
+  assert.equal(data.optIn,true);assert.doesNotMatch(JSON.stringify(data),sensitive);
+ }
+ if(mobile)for(const name of ['plan_created','workout_started','workout_finished','signup'])assert.ok(metrics.some(d=>d.action===name),name);
+ await stage('logout, login and analytics revocation');
+ assert.deepEqual(errors,[]);
+ assert.deepEqual(blocked,[]);
+});
+test('motion loads with WebGL, remains optional and fits narrow, landscape and tablet screens',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'no-preference'});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin+'/');
+ await page.locator('.hero canvas').waitFor();
+ const available=await page.evaluate(()=>!!document.createElement('canvas').getContext('webgl'));
+ if(available){
+  await page.waitForFunction(()=>document.querySelector('canvas').width>=390,null,{timeout:4000});
+  await page.mouse.click(32,185);
+  await page.locator('.ripple').waitFor({timeout:1500});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.locator('canvas').waitFor({state:'hidden',timeout:1500});
+ }else t.diagnostic('WebGL unavailable, checking fallback and layouts');
+ for(const [width,height] of [[320,640],[375,667],[390,844],[430,932],[768,1024],[844,390],[1024,768],[1440,900]]){
+  await page.setViewportSize({width,height});
+  const target=page.locator('[data-do="generate"]');
+  const pos=await target.boundingBox();
+  assert.ok(pos.y+pos.height<=height,'CTA below fold at '+width+' × '+height);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+ }
+ await page.goto(origin+'/?lang=en');
+ await page.locator('[data-do="generate"]').click();
+ await page.locator('[data-do="finish"]').click();
+ await page.locator('[name=effort][value="2"]').check();
+ await page.locator('[name=duration]').fill('9');await page.locator('#finish button[type=submit]').click();
+ await page.locator('#modal .primary[data-do=close]').click();
+ await page.locator('a[href="#workout"]').first().click();
+ assert.equal(await page.locator('.move').count(),0);
+ assert.match(await page.locator('.focus').innerText(),/9 min/);
+ assert.deepEqual(errors,[]);
+});

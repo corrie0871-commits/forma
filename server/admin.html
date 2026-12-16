@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORMA · 网站统计</title><style>*{box-sizing:border-box}body{background:#f4f5ef;color:#233026;font:16px/1.6 system-ui;margin:0}main{max-width:1000px;margin:auto;padding:5vw}small{letter-spacing:.12em}h1{font-size:clamp(32px,5vw,54px);margin:.2em 0}select,button{font:inherit;padding:.3em .6em}#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}section{overflow-x:auto}article,section{background:white;padding:18px;border-radius:12px;margin:12px 0}strong{display:block;font-size:28px}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px;border-bottom:1px solid #dee4dc}</style><main><small>FORMA · 运营后台</small><h1>网站流量与转化</h1><p id="source" role="note"><b>数据来源待确认</b> · 当前页面未核实线上数据。</p><label>统计周期 <select id="days"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select></label> <button id="refresh">刷新</button><p id="status" role="status"></p><div id="cards"></div><div id="tables"></div><p>只统计主动选择参与且未开启 DNT 或 GPC 的浏览器。漏斗按所选周期内的事件先后顺序去重，复访以近 90 天内首次进入日期为准，分母只计观察日落在所选周期内的浏览器。生成分享不代表送达，订阅意向不等同付款。注册数由现有账户汇总，包含第三方注册，与匿名漏斗不关联。旧版点击明细仅在有历史记录时显示。</p></main><script type="module">
+import {pages,actions,events} from '/metrics-labels.mjs'
+let version=0
+async function load(){
+ const v=++version,el=id=>document.getElementById(id);el('status').textContent='正在读取…';el('cards').replaceChildren();el('tables').replaceChildren()
+ try{let r=await fetch('/api/admin/metrics?days='+el('days').value);if(!r.ok)throw Error();let d=await r.json();if(v!==version)return
+ const source=({preview:'本地预览 · 临时数据库，未连接线上。这里的数字不能用于判断线上表现。',local:'本地数据库 · 显示此实例保存的记录。',production:'生产环境 · 显示当前服务所连接数据库的记录。'})[d.source]
+ el('source').textContent=source||'本地预览或旧版服务 · 无法确认线上数据来源。'
+ el('status').textContent=d.start+' 至 '+d.end+' · 北京时间'
+ for(const [key,title] of Object.entries({accounts:'现有账户',registrations:'期间新增账户'})){
+ let a=document.createElement('article'),n=document.createElement('strong');a.textContent=title;n.textContent=d[key];a.append(n);el('cards').append(a)}
+ const pct=(n,base)=>base?(n/base*100).toFixed(1)+'%':'—'
+ const sections=[
+  ['按顺序完成的步骤',['步骤','浏览器','占进入用户'],Object.entries(d.funnel).map(([key,n])=>[events[key],n,pct(n,d.funnel.landing)])],
+  ['次日与第 7 日复访',['观察日','到期浏览器','当日复访','复访率'],d.retention.map(x=>['D'+x.offset,x.eligible,x.returned,pct(x.returned,x.eligible)])],
+  ['自愿参与的全部事件',['事件','去重浏览器','次数'],d.summary.map(x=>[events[x.action],x.visitors,x.total])]
+ ]
+ if(d.daily.length)sections.push(
+  ['旧版 · 每日趋势',['日期','访客','浏览','点击'],d.daily.map(x=>[x.day,x.visitors,x.views,x.clicks])],
+  ['旧版 · 页面流量',['页面','访客','浏览','点击'],d.pages.map(x=>[pages[x.page],x.visitors,x.views,x.clicks])],
+  ['旧版 · 操作点击',['页面','点击位置','次数'],d.actions.map(x=>[pages[x.page],actions[x.action],x.clicks])])
+ for(const [title,headers,rows] of sections){
+ let s=document.createElement('section'),h=document.createElement('h2');h.textContent=title;s.append(h);let t=document.createElement('table');for(const [i,row] of [headers,...rows].entries()){let tr=t.insertRow();for(const val of row){let c=document.createElement(i?'td':'th');c.textContent=val;tr.append(c)}}s.append(t);if(!rows.length)s.append('本周期暂无记录');el('tables').append(s)}
+ }catch{if(v===version)el('status').textContent='读取失败，请重新登录或刷新重试。'}}
+document.querySelector('select').onchange=load;document.querySelector('button').onclick=load;load()
+</script></html>

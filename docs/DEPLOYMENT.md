@@ -1,19 +1,67 @@
-# 自托管部署
+# FORMA 0.4.0 部署与回退
 
-需要 Docker Compose、一个指向服务器的域名，以及开放的 80/443 端口。
+## 安装与验证
 
-```bash
+运行环境为 Node 24.x、SQLite、Docker Compose v2 与 Caddy。准备好指向主机的域名，允许 HTTPS 和证书验证所需的 80、443 端口。首次部署时执行以下命令。
+
+```sh
+node --test tests/*.test.mjs
 node deploy/configure.mjs your-domain.example you@example.com
 docker compose up -d --build
 docker compose ps
+curl --fail https://your-domain.example/api/health
 ```
 
-配置脚本会生成 `.env` 和随机 DATA_KEY，不覆盖已存在的配置。示例变量见 [环境模板](../.env.example)。Caddy 自动管理 HTTPS 证书。
+脚本拒绝覆盖现有 `.env`。将真实配置限制在服务器，另行加密保管密钥。切勿把 `.env`、用户导出、数据库和备份提交到仓库。示例在 [环境模板](../.env.example)。本地测试可运行 `node deploy/preview.mjs`，仅监听本机 8787 端口。启动时会创建空的内存库，不读取线上数据。浏览器里的游客数据可跨预览重启保留。
 
-更新时保留原 DATA_KEY 和数据卷：更换密钥会导致已有记录无法解密。密钥应与数据库备份分开保管，且不得上传 GitHub。
+- `APP_ORIGIN` 必须是公开 HTTPS 源且无末尾斜杠。`SITE_DOMAIN` 只填主机名。更换域名要同步更新页面 canonical、分享图、站点地图、隐私文案以及两家 OAuth 控制台。
+- 按需为 Google、GitHub 分别配置客户端 ID 和 Secret。回调路径分别为 `/api/oauth/google/callback` 和 `/api/oauth/github/callback`。仅请求身份，已登录时可绑定，禁止自动按邮箱合并。
+- `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL` 和 `AI_PROVIDER_NAME` 仅在服务器配置。默认是规则模式。启用模型前核实供应商、隐私说明、预算与每日限额。正式环境不运行带真实健康信息的冒烟测试。
+- `/admin` 使用独立管理凭据，仅用 HTTPS 打开。新统计需用户主动开启，DNT 或 GPC 优先。按不同浏览器统计漏斗，移动端及桌面端可能重复，不能直接当作人数。意向按钮没有开通支付。
+- `TRUST_PROXY=1` 仅适合当前容器内的私有反向代理网络。不要给应用单独映射公网端口。
 
-可选 AI 配置使用 `AI_BASE_URL`、`AI_API_KEY`、`AI_MODEL` 和 `AI_PROVIDER_NAME`；地址需 HTTPS。模型费用由你选择的提供商收取。未配置时保持规则模式。
+## 更新既有服务器
 
-备份服务每天运行，保留最近 7 天，默认仍在同一服务器。请自行配置异地备份并演练恢复。不要执行会删除数据卷的清理命令。
+在同一 Compose 项目目录操作，保留现有 `.env`、数据库卷、备份卷、证书卷、应用密钥及 Caddy 配置。升级前先验证磁盘空间、容器健康、当前版本和备份可读性。服务器上建议使用非公开的独立目录留存上版应用源码及镜像编号。以下示例假定工作目录是当前应用，候选目录是已经根据 Git 提交校验、测试通过的干净解包结果。先检查两版差异及有无手工定制，再按需替换。避免使用来源不明的下载包。
 
-验证：检查 `/api/health`、注册与登录、记录保存/读取、退出和恢复流程。正式使用前补齐隐私说明与联系方式。
+```sh
+set -eu
+candidate=/path/to/verified-candidate
+stamp=$(date -u +%Y%m%d%H%M%S)
+old=$(docker compose ps -q app)
+test -n "$old"
+test -s .env
+test -s "$candidate/dist/engine.mjs"
+docker compose exec -T backup node server/backup.mjs
+docker image tag "$(docker inspect -f '{{.Image}}' "$old")" "forma-previous:$stamp"
+mkdir -p "../forma-previous-$stamp"
+cp -a dist server package.json Dockerfile "../forma-previous-$stamp/"
+docker build -t "forma-candidate:$stamp" "$candidate"
+docker run --rm --network none --read-only --tmpfs /tmp -e NODE_ENV=test \
+  -v "$candidate/tests:/app/tests:ro" "forma-candidate:$stamp" \
+  sh -c 'node --test tests/*.test.mjs'
+```
+
+上面的隔离测试仅挂载测试源码，不挂载正式数据或服务密钥。某些主机的受限网络会阻止本地回环测试，出现失败时先排查并中止发布。浏览器测试只在具备 Playwright 和 Chrome 的开发环境运行。
+
+应用启动抽查一条已有加密记录，密钥不符会拒绝启动。该保护无法证明全部记录完整。先在备份副本上验证升级兼容性。正式切换仅更新 app，使用原有数据库，前后端同版上线。备份服务镜像可在独立维护窗口验证后更新。
+
+```sh
+image=$(docker inspect -f '{{.Config.Image}}' "$old")
+docker image tag "forma-candidate:$stamp" "$image"
+docker compose up -d --no-deps --no-build --wait --wait-timeout 90 app
+curl --fail https://your-domain.example/api/health
+curl --fail https://your-domain.example/engine.mjs -o /dev/null
+```
+
+确认网站首页、指南、隐私页、游客生成与跟练、原有测试账户、授权选项、历史读写、导出、空白页和异常率。通过后将候选目录的 dist、server、package.json 和 Dockerfile 同步回工作目录，保留先前版本目录，并记录实际提交和镜像编号。若服务不健康或登录故障，在放开用户写入前执行以下回退。
+
+```sh
+docker image tag "forma-previous:$stamp" "$image"
+docker compose up -d --no-deps --no-build --wait --wait-timeout 90 app
+curl --fail https://your-domain.example/api/health
+```
+
+回退要同步还原对应版本的应用文件。不要切换项目名、重新生成 DATA_KEY 或删除数据卷。0.4 新增可选记录字段和独立统计表，旧版本不一定能保存新版记录。已有新版写入时优先修复前进，或选择支持这些字段的回退版本。切勿直接用旧备份覆盖新写入。灾难恢复时先保留当前快照，在隔离卷中使用匹配密钥验证 SQLite 完整性、登录和导出，确认恢复时间点和数据损失范围后再切换。
+
+备份任务每日执行一次，成功后清理超过 7 天的同机备份。另行安排安全的异地副本与恢复演练。此文档是操作说明，不代表上述服务器动作已经完成。
