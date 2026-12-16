@@ -8,6 +8,14 @@
 
 FORMA 是面向成年女性的运动与健康习惯 Web 应用原型，包含响应式前端、账号系统、记录存储和可选 AI 教练接入。当前为 **Beta**，并非医疗产品，也不承诺塑形效果。
 
+## 在线体验她形
+
+下班后只有一小段空闲？先给下一次运动定个计划，练完再记下感受。
+
+[![她形女性运动计划工具 · 站姿摄影海报](https://raw.githubusercontent.com/corrie0871-commits/corrie0871-commits/91a77f4091bdcaafa4c4bef776f025477c5263f1/assets/forma-poster.jpg)](https://formacoach.top/?utm_source=github&utm_medium=readme&utm_campaign=first100)
+
+[打开她形](https://formacoach.top/?utm_source=github&utm_medium=readme&utm_campaign=first100) · [参加首次体验并留言](https://github.com/corrie0871-commits/forma/issues/1) · [关注开发者，了解后续改进](https://github.com/corrie0871-commits)
+
 ## 产品一览
 
 ![FORMA 桌面界面](docs/assets/desktop.jpg)
