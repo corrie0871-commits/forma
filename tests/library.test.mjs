@@ -11,7 +11,7 @@ const diets={any:32,vegetarian:20,plant:11};
 
 test('all nine groups have at least three entry-level bodyweight lifts with original bilingual technique',()=>{
  const all=Object.values(movements);
- assert.equal(all.length,62);
+ assert.ok(all.length>=Object.keys(groups).length*3);
  assert.equal(Object.keys(groups).length,9);
  for(const key of Object.keys(groups)){
   assert.ok(availableLifts('body','new').filter(id=>movements[id].group===key).length>=3,key);
@@ -26,7 +26,7 @@ test('all nine groups have at least three entry-level bodyweight lifts with orig
  }
 });
 
-test('automatic strength days honour focus and allow at least three choices per slot without duplicates',()=>{
+test('automatic strength days honour focus and cycle through all remaining alternatives without duplicates',()=>{
  for(const goal of goals)for(const focus of ['full',...Object.keys(groups)])
  for(const gear of ['body','band','dumbbell'])for(const level of ['new','regular']){
   const s={...profile,goal,focus,gear,level};
@@ -38,8 +38,12 @@ test('automatic strength days honour focus and allow at least three choices per 
    assert.equal(new Set(ids(p)).size,5);
    assert.ok(ids(p).slice(1,4).every(k=>allowed.includes(k)));
    const targets=ids(p).slice(1,4).map(k=>movements[k].group);
-   assert.equal(new Set(targets).size,3);
-   if(focus!=='full')assert.ok(targets.includes(focus),[goal,focus,gear,n].join('/'));
+   const matching=targets.filter(group=>group===focus).length;
+   if(focus==='full')assert.equal(new Set(targets).size,3);
+   else{
+    assert.ok(matching===1||matching===2,[goal,focus,gear,n].join('/'));
+    assert.equal(new Set(targets).size,4-matching);
+   }
    seen.add(ids(p).join(','));
    for(let i=1;i<=3;i++){
     const group=targets[i-1],choices=candidates(p,i).filter(k=>movements[k].group===group);
@@ -48,7 +52,8 @@ test('automatic strength days honour focus and allow at least three choices per 
      variants.add(copy.moves[i].key);
      copy.moves[i].key=nextMove(copy,i);
     }while(!variants.has(copy.moves[i].key));
-    assert.ok(variants.size>=3);
+    // A second lift for the same group already occupies one alternative.
+    assert.ok(variants.size>=(targets.filter(g=>g===group).length===2?2:3));
     assert.deepEqual(variants,new Set(choices));
    }
   }

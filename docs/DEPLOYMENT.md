@@ -1,4 +1,8 @@
-# FORMA 0.5.0 部署与回退
+# FORMA 0.6.0 部署与回退
+
+## 升级到 0.6.0
+
+保留 0.5 的 SQLite 结构、长期训练重点、动作和食谱编号。无需新密钥、数据迁移、外部素材服务或新增容器。整体发布 dist 与 package.json，避免混用新旧模块。更新前保留镜像与当日备份。确认浏览器可加载 figure-data.mjs 与 player.css，测试 /?exercise=lateralraise#workout、/?program=shoulders#workout 和 /#food。回退时恢复原 0.5 完整应用镜像，保留当前数据库和数据卷。
 
 ## 升级到 0.5.0
 

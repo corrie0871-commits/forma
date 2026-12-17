@@ -1,4 +1,5 @@
-import {goals,efforts,dayAt,weekKind} from './base.mjs';
+import {goals,efforts,dayAt,weekKind,resetDay} from './base.mjs';
+import {programs,programCopy} from './programs.mjs';
 import {movements,groups} from './movements.mjs';
 import {recipes} from './recipes.mjs';
 export * from './base.mjs';
@@ -44,38 +45,66 @@ export function nextMove(p,i){
  if(!all.length)return;
  const group=movements[current]?.group;
  const same=all.filter(k=>movements[k]?.group===group);
- const pool=same.length>=3?same:all;
+ const pool=same.length>=2?same:all;
  return pool[(pool.indexOf(current)+1)%pool.length];
 }
 // Count scheduled strength sessions, not elapsed calendar days. This also works for
 // people who train only twice a week and have no completed history on file.
-function sessionIndex(s,day){
+function sessionPosition(s,day){
  const start=s.anchor||day,days=Math.max(0,(Date.parse(day)-Date.parse(start))/86400000);
  const week=Array.from({length:7},(_,i)=>weekKind(s,dayAt(start,i))==='strength');
- return Math.floor(days/7)*week.filter(Boolean).length+week.slice(0,days%7).filter(Boolean).length;
+ const slot=week.slice(0,days%7).filter(Boolean).length;
+ const cycle=Math.floor(days/7);
+ return {index:cycle*week.filter(Boolean).length+slot,slot,cycle};
 }
-function strengthSlots(s,gear,level,index,recent){
+const lower=['quads','glutes','hamstrings','calves','glutes','quads','hamstrings'];
+const upper=['chest','back','shoulders','arms','back','chest'];
+const third=['back','core','chest','back','shoulders','core','arms'];
+// Prefer distinct movement patterns when two lifts target the same group.
+const patterns=[
+ ['chair','squat','goblet','loopsquat'],['bridge','loadedbridge'],['abduction','clam','loopclam','loopstep'],
+ ['hinge','staggerhinge','bandhinge','dumbbell'],['legcurl','bandcurl'],
+ ['calf','singlecalf','loadedcalf'],['seatcalf','bentcalf','seatedload'],
+ ['push','incline','kneepush'],['floorpress','squeezepress','bandpress'],
+ ['dumbrow','bandrow','proneelbow'],['band','reversefly','pronew'],
+ ['overhead','shoulderpress'],['selfcurl','curl','hammer','bandbiceps'],
+ ['selfextend','walltriceps','triceps'],['birddog','quadruped'],['deadbug','heelglide']
+];
+const pattern=new Map(patterns.flatMap((list,i)=>list.map(id=>[id,i])));
+function strengthSlots(s,gear,level,{index,slot,cycle},recent){
  const pool=availableLifts(gear,level);
  const focus=Object.hasOwn(groups,s.focus)?s.focus:null;
- const lower=['quads','glutes','hamstrings','calves','glutes','quads','hamstrings'];
- const upper=['chest','back','shoulders','arms','back','chest'];
- const third=['back','core','chest','back','shoulders','core','arms'];
- const goalShift=s.goal===goals[1]?1:s.goal===goals[2]?2:0;
- const ordinal=index+goalShift;
+ const ordinal=index+(s.goal===goals[1]?1:s.goal===goals[2]?2:0);
  const target=[lower[ordinal%lower.length],upper[ordinal%upper.length],third[ordinal%third.length]];
- if(gear==='dumbbell'&&index===0){target[2]='hamstrings';if(target[0]==='hamstrings')target[0]='quads'}
- if(gear==='band'&&index===0){target[2]='back';if(target[1]==='back')target[1]='chest'}
- if(focus)target[lower.includes(focus)?0:focus==='core'?2:1]=focus;
- if(target[2]===target[0]||target[2]===target[1])target[2]=['core','back','chest','glutes'].find(k=>!target.slice(0,2).includes(k));
+ if(focus){
+  if(slot===1){
+   // The middle session keeps one focus lift, then crosses body regions.
+   const legs=lower.includes(focus),arms=upper.includes(focus);
+   const opposite=legs?upper[cycle%upper.length]:lower[cycle%lower.length];
+   target.splice(0,3,focus,opposite,legs||arms?'core':upper[cycle%upper.length]);
+  }else{
+   const pair=programs[focus].pair;
+   target.splice(0,3,focus,pair[(cycle+Number(slot>0))%pair.length],focus);
+  }
+ }else{
+  if(gear==='dumbbell'&&index===0){target[2]='hamstrings';if(target[0]==='hamstrings')target[0]='quads'}
+  if(gear==='band'&&index===0){target[2]='back';if(target[1]==='back')target[1]='chest'}
+  if(target[2]===target[0]||target[2]===target[1])target[2]=['core','back','chest','glutes'].find(k=>!target.slice(0,2).includes(k));
+ }
  const last=new Set(recent.find(r=>r.workoutKind==='strength'&&r.moveIds)?.moveIds||[]);
- return target.map((g,i)=>{
-  const choices=pool.filter(k=>movements[k].group===g);
-  const weighted=choices.filter(k=>movements[k].gear===gear);
-  if(i===2&&index===0&&!focus&&gear!=='body')return gear;
-  const order=rotate(choices,index);
-  if(gear!=='body'&&weighted.length&&(index+i)%2===0)order.unshift(...rotate(weighted,Math.floor(index/2)));
-  return order.find(k=>!last.has(k))||order[0];
- });
+ const chosen=[];
+ for(const [i,g] of target.entries()){
+  const choices=pool.filter(k=>movements[k].group===g&&!chosen.includes(k));
+  const first=chosen.find(k=>movements[k].group===g);
+  const varied=first?choices.filter(k=>!pattern.has(first)||pattern.get(k)!==pattern.get(first)):choices;
+  const order=rotate(varied.length?varied:choices,index+(focus?i:0));
+  const withGear=order.filter(k=>movements[k].gear===gear);
+  const preferGear=gear!=='body'&&!chosen.some(k=>movements[k].gear===gear)&&withGear.length;
+  const ranked=preferGear?withGear:order;
+  const id=i===2&&index===0&&!focus&&gear!=='body'?gear:ranked.find(k=>!last.has(k))||ranked[0];
+  chosen.push(id);
+ }
+ return chosen;
 }
 // Keep an in-progress session made on 0.4 intact across the upgrade.
 function legacyBlocks(s,kind,gear,elapsed,recent){
@@ -95,17 +124,21 @@ export function buildPlan(s,day,history=[]){
  const easier=recent[0]?.effort===efforts[2], progress=recent.length>=2&&recent.slice(0,2).every(r=>r.effort===efforts[0]&&r.workoutKind==='strength');
  const mins=paused?0:kind==='recovery'||s.short?15:Number(s.minutes);
  const plan={kind,scheduled,gear,level,mins,moves:[],progress,easier,tired,paused};
+ if(s.done?.includes('move')){
+  // A log is a fact, not an invitation to rerun or infer an old routine.
+  return {...plan,kind:s.workoutKind||scheduled,mins:s.sessionMinutes||0,completed:true};
+ }
  if(paused)return plan;
  const elapsed=Math.max(0,(Date.parse(day)-Date.parse(s.anchor||day))/86400000);
  const sets=mins===15||easier?1:mins===35&&level==='regular'?3:2;
  const reps=(level==='regular'?10:8)+(progress?1:0)-(easier?2:0);
  const lengths={15:[3,3,3,3,3],25:[5,5,6,5,4],35:[5,8,8,9,5]};
  const legacy=!s.moveIds&&(s.steps||s.swaps)&&(!s.focus||s.focus==='full');
- const session=sessionIndex(s,day);
+ const session=sessionPosition(s,day);
  const defaults=legacy?legacyBlocks(s,kind,gear,elapsed,recent):[
-   warmups[session%warmups.length],
+   warmups[session.index%warmups.length],
    ...(kind==='strength'?strengthSlots(s,gear,level,session,recent):rotate(kind==='walk'?['walk','pace','side','march','knee','stepback']:light,elapsed).slice(0,3)),
-   cooldowns[session%cooldowns.length]
+   cooldowns[session.index%cooldowns.length]
  ];
  const used=new Set();
  const allowed=kind==='strength'?availableLifts(gear,level):kind==='walk'?[...light,'pace']:light;
@@ -120,6 +153,29 @@ export function buildPlan(s,day,history=[]){
   return {key,mins:lengths[mins][i],sets:active?sets:0,reps:active?reps:0,done:!!(s.steps&(1<<i))};
  });
  return plan;
+}
+// Preview and confirmation share one transition. A focus edit never moves an
+// existing schedule, lifts a pause, or rewrites a logged or non-strength day.
+export function applyRecommendation(s,day,focus=s.focus||'full'){
+ if(typeof focus!=='string'||!Object.hasOwn(programs,focus))throw new RangeError('Unknown training focus');
+ const next={...s,focus,configured:true,anchor:s.anchor||day};
+ if(focus!==(s.focus||'full')&&!s.done?.includes('move')&&weekKind(next,day)==='strength'&&
+  s.ready!=='pause'&&s.ready!=='low'&&!s.adjusted){
+  delete next.moveIds;
+  next.steps=0;
+  next.swaps=0;
+ }
+ return next;
+}
+export function recommend(s,day,history=[],focus=s.focus||'full'){
+ const current=applyRecommendation(s,day,focus);
+ const later=resetDay(current);
+ const relevant=history.filter(r=>r.day<=day);
+ const days=Array.from({length:7},(_,i)=>{
+  const date=dayAt(day,i);
+  return {day:date,plan:buildPlan(i?later:current,date,relevant)};
+ });
+ return programCopy(current,days);
 }
 // Legacy ids 0–11 retain their original meal and slot. Every slot has its own
 // independent, full-length cycle. An offset is always relative to today's base.

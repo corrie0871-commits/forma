@@ -89,6 +89,15 @@ compose.yaml   应用、HTTPS 代理和备份容器
 
 请阅读 [部署指南](docs/DEPLOYMENT.md) 和 [安全说明](SECURITY.md)。只提交 `.env.example`，不要提交真实 `.env`、数据库、备份或健康记录。正式使用前完善隐私页面中的运营方联系方式和实际数据处理说明。
 
+## 版本 0.6.0
+
+- [哑铃侧平举](https://formacoach.top/?exercise=lateralraise#workout) 可以拖动旋转、慢放、逐步看动作。点肌肉名进入局部视图，播放回到动作。单侧练习支持镜像。红、橙分别标识目标与辅助区域，深层肌肉采用体表投影。训练提示面向一般成年人，未经教练逐项审定，无法测量肌电或判断个人姿势。
+- [按部位选计划](https://formacoach.top/?program=shoulders#workout) 提供九个重点与一个全身方案。逐日预览强度、组次与恢复建议后再应用。训练过程中改重点会提示是否重置未完成步骤。
+- [饮食](https://formacoach.top/#food) 展示 96 道菜的四步做法、每份及逐项热量，共 580 行食材。星号表示使用相近食物估算。详见[营养来源与换算](docs/NUTRITION.md)。尚未逐道试做或经注册营养师复核。
+- 62 个力量动作和 19 个热身、步行或恢复动作共用本地三维网格。按可见区域加载，支持 WebGL 和软件渲染。沿用减少动态效果的系统设置。不需要第三方模型接口或摄像头。
+- 用 Node 24 运行 `node --test tests/*.test.mjs`。装有 Playwright 和 Chrome 时运行 `node --test tests/browser.mjs`，覆盖手机与桌面交互。可选网格重建使用 `python3 tools/build-figure.py`，需 NumPy 与 curl。正式运行不需要重建。
+- 交互研究参考 [Keep](https://apps.apple.com/cn/app/id952694580)、[MuscleWiki](https://musclewiki.com/)、[Muscle & Motion](https://www.muscleandmotion.com/faq/) 和 [Cronometer](https://support.cronometer.com/hc/en-us/articles/360018510311-Create-Custom-Recipe)。动作数据资料和素材许可见 [来源](ATTRIBUTION.md)。
+
 ## 版本 0.5.0
 
 - [跟练](https://formacoach.top/#workout) 里有 62 个力量动作，按 9 个肌群、基础和器械筛选。点动作查看三步要领、常见错误和降阶做法。通过「调整计划」选力量日重点。当天的单项替换不会覆盖已完成步骤。

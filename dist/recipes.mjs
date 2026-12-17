@@ -1,3 +1,4 @@
+import {nutritionFor} from './nutrition.mjs';
 // Each index is a persisted meal ID. Append new entries, never regroup this array.
 // Original single-serving examples. Times assume the cooked staples listed are ready.
 // Format references (servings, ingredients, steps, substitutions):
@@ -16,28 +17,30 @@ const labels = {
 };
 const items={};
 const pair=(zh,en)=>[zh,en];
-function add(key,zh,en,amount,allergies='',extra={}) {
-  items[key]={name:pair(zh,en),qty:amount,hazards:allergies.split(' ').filter(Boolean),...extra};
+function add(key,zh,en,measure,allergies='',extra={}) {
+  items[key]={name:pair(zh,en),qty:measure.label,measure,hazards:allergies.split(' ').filter(Boolean),...extra};
 }
-const raw=n=>pair(n+' 克，生重',n+' g raw');
-const dry=n=>pair(n+' 克，干重',n+' g dry');
-const cooked=n=>pair(n+' 克，熟重',n+' g cooked');
-const g=n=>pair(n+' 克',n+' g');
-const ml=n=>pair(n+' 毫升',n+' ml');
-const drained=n=>pair(n+' 克，沥干重',n+' g drained');
-const hot=pair('准备刚煮熟的主食，趁热用叉子拨松。','Fluff the freshly cooked grain with a fork and keep hot.');
+const mass=(value,zh,en)=>({value,unit:'g',label:pair(zh,en)});
+const raw=n=>mass(n,n+' 克，生重',n+' g raw');
+const dry=n=>mass(n,n+' 克，干重',n+' g dry');
+const cooked=n=>mass(n,n+' 克，熟重',n+' g cooked');
+const g=n=>mass(n,n+' 克',n+' g');
+const ml=n=>({value:n,unit:'ml',label:pair(n+' 毫升',n+' ml')});
+const drained=n=>mass(n,n+' 克，沥干重',n+' g drained');
+const eggs=mass(100,'2 枚，约 100 克去壳生重','2 eggs, about 100 g raw without shells');
+const hot=pair('准备刚煮熟的主食，趁热拨松，保温待用。','Fluff the freshly cooked grain with a fork and keep hot.');
 const boil=pair('用一锅沸水按包装时间煮熟面条，尝一根确认无硬芯，沥干备用。','Boil the noodles in a pot of water as directed on the pack. Test for a tender centre, then drain.');
 const toast=pair('把面包放入干锅，两面各烘约 1 分钟，边缘微脆时取出。','Toast the bread in a dry pan for about 1 minute per side, until crisp at the edges.');
 const root=pair('将刚蒸熟的土豆切成约 2 厘米的小块，趁热盛盘。','Cut the freshly steamed potato into 2 cm pieces and place on a plate while hot.');
 const grain=(key,cn,en,qty,prep,allergy='')=>add(key,cn,en,qty,allergy,{prep});
 grain('oats','燕麦片','Rolled oats',dry(45),pair('燕麦加水，小火搅煮约 5 分钟，按包装说明煮至软稠。','Simmer oats in the measured water for about 5 minutes, stirring until soft and thick. Follow the pack cooking time.'),'oats');
-grain('bread','纯植物全麦面包','Vegan wholegrain bread',pair('2 片，约 70 克','2 slices, about 70 g'),toast,'wheat');
-grain('rye','纯植物小麦黑麦面包','Vegan wheat and rye bread',pair('2 片，约 75 克','2 slices, about 75 g'),toast,'wheat rye');
-grain('wrap','纯植物全麦薄饼','Vegan wholemeal tortilla',pair('1 张，约 65 克','1 large wrap, about 65 g'),pair('在干锅中把熟薄饼两面各加热约 20 秒，盖住保软。','Warm the ready-to-eat tortilla for about 20 seconds on each side in a dry pan. Cover to keep flexible.'),'wheat');
-grain('pita','纯植物全麦口袋饼','Vegan wholemeal pita',pair('1 个，约 75 克','1 pita, about 75 g'),pair('熟口袋饼用干锅两面各热 30 秒，切成两半撑开。','Warm the baked pita for 30 seconds on each side in a dry pan. Halve and open both pockets.'),'wheat');
+grain('bread','纯植物全麦面包','Vegan wholegrain bread',mass(70,'2 片，约 70 克','2 slices, about 70 g'),toast,'wheat');
+grain('rye','纯植物小麦黑麦面包','Vegan wheat and rye bread',mass(75,'2 片，约 75 克','2 slices, about 75 g'),toast,'wheat rye');
+grain('wrap','纯植物全麦薄饼','Vegan wholemeal tortilla',mass(65,'1 张，约 65 克','1 large wrap, about 65 g'),pair('在干锅中把熟薄饼两面各加热约 20 秒，盖住保软。','Warm the ready-to-eat tortilla for about 20 seconds on each side in a dry pan. Cover to keep flexible.'),'wheat');
+grain('pita','纯植物全麦口袋饼','Vegan wholemeal pita',mass(75,'1 个，约 75 克','1 pita, about 75 g'),pair('熟口袋饼用干锅两面各热 30 秒，切成两半撑开。','Warm the baked pita for 30 seconds on each side in a dry pan. Halve and open both pockets.'),'wheat');
 grain('rice','米饭','Steamed rice',cooked(150),hot);
 grain('brown','糙米饭','Brown rice',cooked(150),hot);
-grain('black','黑米糙米饭','Black and brown rice',cooked(145),hot);
+grain('black','黑米糙米饭','Black and brown rice',cooked(145),pair('把刚煮熟的黑米饭 70 克和糙米饭 75 克拌匀，趁热盛入碗里。','Toss 70 g of freshly cooked black rice with 75 g of freshly cooked brown rice and serve warm.'));
 grain('millet','小米饭','Millet',cooked(150),hot);
 grain('quinoa','藜麦','Quinoa',cooked(145),hot);
 grain('corn','甜玉米粒','Sweetcorn kernels',cooked(150),pair('将刚煮熟的甜玉米粒沥干，趁热盛入碗中。','Drain the freshly cooked sweetcorn kernels and place in a bowl while warm.'));
@@ -49,17 +52,17 @@ grain('vermicelli','纯米粉','Rice vermicelli',dry(65),boil);
 grain('pasta','无蛋全麦螺旋面','Egg-free wholewheat fusilli',dry(70),boil,'wheat');
 grain('penne','无蛋通心粉','Egg-free penne',dry(70),boil,'wheat');
 grain('cous','全麦库斯库斯','Wholewheat couscous',cooked(150),hot,'wheat');
-grain('pumpkin','南瓜小米饭','Pumpkin millet',cooked(170),hot);
+grain('pumpkin','南瓜小米饭','Pumpkin millet',cooked(170),pair('将 120 克熟小米饭与 50 克熟南瓜块拌匀，不另加油。','Fold 50 g of cooked pumpkin into 120 g of cooked millet without adding oil.'));
 const protein=(key,cn,en,qty,diet,allergy,zhStep,enStep)=>add(key,cn,en,qty,allergy,{diet,prep:pair(zhStep,enStep)});
 protein('yog','巴氏奶原味希腊酸奶','Plain Greek yogurt made with pasteurised milk',g(170),'v','milk','酸奶从冰箱取出，搅至顺滑。','Take the yogurt from the fridge and stir until smooth.');
-protein('curd','巴氏奶茅屋奶酪（素食凝乳酶）','Pasteurised vegetarian cottage cheese',g(120),'v','milk','将冷藏的茅屋奶酪沥去多余乳清，用叉子拨散。','Drain excess whey from the chilled cottage cheese and loosen with a fork.');
+protein('curd','巴氏奶茅屋奶酪（素食凝乳酶）','Pasteurised vegetarian cottage cheese',g(120),'v','milk','取 120 克冷藏茅屋奶酪，用干净的叉子拌匀。','Stir the 120 g portion of chilled cottage cheese with a clean fork.');
 protein('soy','无糖熟豆乳','Unsweetened pasteurised soy milk',ml(230),'p','soy','取可直接饮用的熟豆乳，摇匀后倒出。','Shake the ready-to-drink soy milk before pouring.');
 protein('syog','无糖纯植物豆乳酸奶','Plain unsweetened soy yogurt',g(190),'p','soy','冷藏豆乳酸奶取出，轻轻拌匀。','Take the soy yogurt from the fridge and stir gently.');
-protein('egg','鸡蛋','Eggs',pair('2 枚，约 100 克去壳重','2 eggs, about 100 g shelled'),'v','egg','鸡蛋打散，不粘锅小火翻炒至完全凝固，中心达到 71°C。','Beat the eggs and scramble over low heat in a nonstick pan until fully set and 71°C in the centre.');
-protein('boilegg','鸡蛋','Eggs',pair('2 枚，约 100 克去壳重','2 eggs, about 100 g shelled'),'v','egg','鸡蛋冷水下锅，水沸后煮约 10–12 分钟至蛋白蛋黄都凝固。过凉剥壳，切片。','Cover eggs with cold water. Bring to a boil and cook for about 10–12 minutes until yolks and whites are firm. Cool briefly, peel and slice.');
+protein('egg','鸡蛋','Eggs',eggs,'v','egg','鸡蛋打散，不粘锅小火翻炒至完全凝固，中心达到 71°C。','Beat the eggs and scramble over low heat in a nonstick pan until fully set and 71°C in the centre.');
+protein('boilegg','鸡蛋','Eggs',eggs,'v','egg','鸡蛋冷水下锅，水沸后煮约 10–12 分钟至蛋白蛋黄都凝固。用清洁冷水降温，剥壳切片。','Cover eggs with cold water. Bring to a boil and cook for about 10–12 minutes until yolks and whites are firm. Cool briefly, peel and slice.');
 protein('tofu','北豆腐','Firm tofu',drained(150),'p','soy','豆腐切小方块，用不粘锅中火翻煎 5–7 分钟至两面微黄、内外热透。','Cube the tofu and cook in a nonstick pan over medium heat for 5–7 minutes, turning until golden and hot throughout.');
 protein('soft','嫩豆腐','Soft tofu',drained(170),'p','soy','嫩豆腐切大块，在微沸的水中轻煮约 4 分钟至热透，用漏勺捞出。','Cut tofu into chunks, simmer in water for about 4 minutes until hot throughout and lift out with a slotted spoon.');
-protein('ed','去壳毛豆','Shelled edamame',raw(110),'p','soy','毛豆放入沸水，按包装说明煮至完全熟透，捞出沥干。','Boil the shelled edamame following the packet directions until fully cooked, then drain.');
+protein('ed','去壳毛豆','Shelled edamame',raw(110),'p','soy','去壳毛豆放入沸水，按包装说明煮至完全熟透，再捞出沥干。','Boil the shelled edamame following the packet directions until fully cooked, then drain.');
 for(const [key,cn,en] of [
   ['chick','鹰嘴豆','Chickpeas'],['lentil','小扁豆','Lentils'],['white','白芸豆','Cannellini beans'],
   ['red','红腰豆','Kidney beans'],['bean','黑豆','Black beans']
@@ -67,8 +70,8 @@ for(const [key,cn,en] of [
   protein(key,'即食罐装'+cn,'Ready-to-eat canned '+en.toLowerCase(),drained(130),'p','pulse',
     '选用已熟的罐装'+cn+'，用饮用水冲洗后沥干。','Rinse the fully cooked canned '+en.toLowerCase()+' with drinking water and drain.');
 }
-const separate='生熟分板。';
-const keepApart='Use a separate board for raw food. ';
+const separate='生熟分板，接触生肉或海鲜后洗手，熟食换干净餐具。';
+const keepApart='Separate raw and cooked foods. Wash hands after raw meat or seafood and use clean utensils for cooked food. ';
 protein('chicken','去皮鸡胸肉','Skinless chicken breast',raw(125),'a','',separate+'鸡胸肉切薄条，不粘锅中火煎 6–9 分钟，中途翻面。用食物温度计确认最厚处达到 74°C。',keepApart+'Slice chicken into thin strips and pan-sear in a nonstick pan over medium heat for 6–9 minutes, turning. Check the thickest piece reaches 74°C with a food thermometer.');
 protein('turkey','火鸡肉末','Ground turkey',raw(120),'a','',separate+'火鸡肉末用不粘锅中火炒散约 7–9 分钟，温度计测中心达到 74°C。',keepApart+'Break up turkey in a nonstick pan over medium heat for 7–9 minutes. Verify 74°C in the centre with a food thermometer.');
 protein('beef','瘦牛肉末','Lean ground beef',raw(110),'a','',separate+'牛肉末放入热的不粘锅，中火炒散 6–8 分钟，用温度计测中心达到 71°C。',keepApart+'Crumble beef into a hot nonstick pan. Stir over medium heat for 6–8 minutes, checking for 71°C in the centre with a food thermometer.');
@@ -118,12 +121,12 @@ for(const [key,cn,en,n,unit,hazard] of [
  ['sesoil','芝麻油','Sesame oil',3,'ml','sesame'],['sesame','熟芝麻','Toasted sesame seeds',5,'g','sesame'],
  ['pb','纯花生酱','Smooth peanut butter',12,'g','peanut'],['tahini','纯芝麻酱','Tahini',12,'g','sesame'],
  ['walnut','烤核桃碎','Chopped roasted walnuts',12,'g','walnut'],['almond','烤杏仁片','Toasted flaked almonds',12,'g','almond'],
- ['seed','熟南瓜籽','Roasted pumpkin seeds',10,'g','seed'],['cinnamon','肉桂粉','Ground cinnamon',0.5,'g'],['cocoa','无糖可可粉','Unsweetened cocoa powder',4,'g'],
+ ['seed','熟南瓜籽','Roasted pumpkin seeds',10,'g','seed'],['cinnamon','肉桂粉','Ground cinnamon',0.5,'g'],
  ['pep','黑胡椒粉','Black pepper',0.5,'g'],['paprika','烟熏甜椒粉','Smoked sweet paprika',1,'g'],['cumin','孜然粉','Ground cumin',1,'g'],
  ['ginger','鲜姜末','Finely grated ginger',4,'g'],['onion','葱花','Sliced spring onion',5,'g'],['dill','切碎的莳萝','Chopped dill',3,'g'],
  ['parsley','欧芹碎','Chopped parsley',4,'g'],['mint','鲜薄荷碎','Chopped fresh mint',3,'g'],['basil','罗勒碎','Chopped basil',4,'g'],
  ['oregano','干牛至','Dried oregano',1,'g'],['mustard','芥末籽酱','Wholegrain mustard',5,'g','mustard'],
- ['turmeric','姜黄粉','Ground turmeric',0.5,'g'],['water','饮用水','Drinking water',180,'ml'],['soup','汤用饮用水','Drinking water for soup',320,'ml'],['sauce','温饮用水','Warm drinking water',15,'ml']
+ ['turmeric','姜黄粉','Ground turmeric',0.5,'g'],['water','饮用水','Drinking water',180,'ml'],['soup','煮汤用水','Drinking water for soup',320,'ml'],['sauce','温饮用水','Warm drinking water',15,'ml']
 ]) add(key,cn,en,amount(n,unit),hazard);
 // Ingredient names are reused in the last step so swaps in the catalogue stay readable.
 function englishList(parts) {
@@ -145,7 +148,7 @@ function finishFor(method,base,source,produce,garnish) {
     case 'wrap':return pair(proteinName+'、'+side+'与'+sauce+'拌匀，沿饼中央铺一条，两侧折入，卷紧后切半，多余的馅料配在旁边。','Combine the '+main+' with '+vegetables+'. Season with '+seasoning+'. Spoon a strip down the middle of the wrap, tuck in the sides, roll tightly and halve. Serve extra filling alongside.');
     case 'salad':return pair('将'+sauce+'放在大碗底搅匀。放入其余食材，用两把勺子轻轻翻拌，趁新鲜吃。','Stir together '+seasoning+' in a large bowl. Add the remaining ingredients and toss gently with two spoons. Serve immediately.');
     case 'pan':return pair('用不粘锅中火翻炒'+side+'约 1 分钟。加入'+grainName+'和'+proteinName+'，用'+sauce+'调味，翻炒约 2 分钟至热透。','Stir-fry '+vegetables+' in a nonstick pan over medium heat for 1 minute. Fold in the '+staple+' and '+main+'. Season with '+seasoning+' and toss for 2 minutes until hot throughout.');
-    case 'soup':return pair('将标注的汤用水和'+sauce+'煮沸，放入'+side+'和'+proteinName+'煮约 3 分钟。再加'+grainName+'煮 1 分钟至全锅热透。','Bring the measured water to a boil with '+seasoning+'. Add '+vegetables+' and the cooked '+main+'. Simmer for 3 minutes, then add the cooked '+staple+' for 1 minute until piping hot.');
+    case 'soup':return pair('将量好的水和'+sauce+'煮沸，放入'+side+'和'+proteinName+'煮约 3 分钟。再加'+grainName+'煮 1 分钟至全锅热透。','Bring the measured water to a boil with '+seasoning+'. Add '+vegetables+' and the cooked '+main+'. Simmer for 3 minutes, then add the cooked '+staple+' for 1 minute until piping hot.');
     case 'stew':return pair('将番茄和'+sauce+'入小锅，中火压炒出汁。加入其余食材和标注的饮用水，盖上小火炖约 8 分钟至汤汁略稠。','Cook tomato and '+seasoning+' in a small pot over medium heat, crushing to release the juices. Add the remaining ingredients and the measured water, cover and simmer for about 8 minutes until slightly thickened.');
     case 'sauce':return pair('把'+sauce+'与温水调成顺滑酱汁。面条铺底，放上'+proteinName+'和'+side+'，淋酱拌开。','Whisk '+seasoning+' with warm water until smooth. Top the noodles with '+main+' and '+vegetables+', then toss with the sauce.');
     default:throw new Error('Missing recipe instructions: '+method);
@@ -158,14 +161,16 @@ function meal(slot,name,en,minutes,method,keys,zhFinish,enFinish) {
   if(method==='soup')ids.push('soup');
   if(method==='sauce')ids.push('sauce');
   const parts=ids.map(key=>items[key]);
+  const nutrition=ids.map((key,i)=>nutritionFor(key,parts[i].measure));
+  const kcal=nutrition.reduce((sum,item)=>sum+item.kcal,0);
   const [base,source]=parts;
   const garnish=parts.slice(2).filter(x=>!x.produce&&!x.diet&&x!==items.water&&x!==items.soup&&x!==items.sauce);
   const produce=parts.filter(x=>x.produce);
   const hazards=[...new Set(parts.flatMap(x=>x.hazards))].map(k=>labels[k]);
-  const prep=pair('用流动清水洗净蔬果及鲜香料。'+produce.map(x=>x.produce[0]).join('。')+'。','Wash produce and fresh herbs first. '+produce.map(x=>x.produce[1]).join('. ')+'.');
+  const prep=pair('用流动清水洗净蔬果和鲜香料，按可食部称量。'+produce.map(x=>x.produce[0]).join('。')+'。','Rinse produce and fresh herbs under running water. Weigh edible portions. '+produce.map(x=>x.produce[1]).join('. ')+'.');
   const allergens=hazards.length?pair(hazards.map(x=>x[0]).join('、')+'。另核对包装及交叉接触。',hazards.map(x=>x[1]).join(', ')+'. Check labels and cross-contact.'):pair('仍需核对个人过敏原、包装及交叉接触。','Check your own allergens, product labels and cross-contact risks.');
   const finish=zhFinish?pair(zhFinish,enFinish):finishFor(method,base,source,produce,garnish);
-  recipes.push({slot,diet:source.diet,name:pair(name,en),ingredients:parts.map(x=>[...x.name,...x.qty]),steps:[prep,[...base.prep],[...source.prep],finish],minutes,protein:[...source.name],allergens});
+  recipes.push({slot,nutrition,kcal,diet:source.diet,name:pair(name,en),ingredients:parts.map(x=>[...x.name,...x.qty]),steps:[prep,[...base.prep],[...source.prep],finish],minutes,protein:[...source.name],allergens});
 }
 const b=(...x)=>meal(0,...x), l=(...x)=>meal(1,...x), d=(...x)=>meal(2,...x);
 // IDs 0–11 are retained from the first version of the planner.
@@ -177,7 +182,7 @@ l('香煎鸡肉糙米碗','Chicken rice bowl',20,'bowl','brown chicken broc oil 
 l('番茄鸡蛋荞麦面','Tomato & egg noodles',22,'soup','soba egg tom bok onion');
 l('彩椒豆腐盖饭','Pepper & tofu rice',22,'pan','rice tofu pepper mush tamari','彩椒和蘑菇入不粘锅炒 2 分钟，加入豆腐，淋酱油炒匀，盖在热饭上。','Stir-fry peppers and mushrooms for 2 minutes in a nonstick pan. Toss with tofu and tamari, then spoon over hot rice.');
 l('鹰嘴豆藜麦沙拉','Chickpea quinoa salad',10,'salad','quinoa chick cuke oil lemon parsley');
-d('清蒸鱼配时蔬','Steamed fish & greens',22,'plate','rice cod bok carrot ginger sesoil','胡萝卜丝用沸水焯 1 分钟，与青菜摆在米饭旁。把姜末拌入热鱼汁，淋回鱼肉，点芝麻油。','Blanch the shredded carrot for 1 minute and plate with the greens and rice. Stir the ginger into the hot steaming juices, spoon over the fish and finish with sesame oil.');
+d('清蒸鱼配时蔬','Steamed fish & greens',22,'plate','rice cod bok carrot ginger sesoil','胡萝卜丝用沸水焯 1 分钟，与青菜摆在米饭旁。把姜末和芝麻油放在熟鱼上，再蒸 1 分钟。','Blanch the shredded carrot for 1 minute and plate with the greens and rice. Top the cooked fish with ginger and sesame oil and steam for 1 more minute.');
 d('菌菇鸡蛋烩饭','Mushroom & egg rice',20,'pan','rice egg mush spin water pep','蘑菇和水煮沸，加热饭小火煮约 4 分钟至略稠，拌入菠菜与熟鸡蛋，热透后撒黑胡椒。','Bring the mushrooms and water to a boil. Simmer with rice for 4 minutes until thickened. Fold in spinach and cooked eggs, heat through and season with pepper.');
 d('番茄扁豆炖菜','Tomato lentil stew',18,'stew','potato lentil tom bok cumin');
 d('豆腐蔬菜汤面','Tofu noodle soup',28,'soup','noodle soft napa shi ginger');
@@ -196,7 +201,7 @@ b('桃子奶酪黑麦脆吐司','Peach cottage cheese rye toast',8,'toast','rye 
 b('鸡蛋牛油果口袋饼','Egg & avocado pita',20,'pocket','pita boilegg avocado lettuce lemon pep','鸡蛋切小块，用牛油果、柠檬汁和黑胡椒拌成馅。口袋饼先铺生菜再填馅，余下馅料另盛。','Chop the eggs and fold them into avocado, lemon juice and pepper. Line the pita halves with lettuce, fill them and serve any extra salad alongside.');
 b('南瓜小米菌菇炒蛋','Mushroom eggs with pumpkin millet',18,'pan','pumpkin egg mush spin onion oil');
 b('奇异果酸奶黑米杯','Kiwi & yogurt black rice cup',9,'plate','black yog kiwi walnut','把新鲜黑米饭摊薄晾至温热，盛入杯中。铺上酸奶、奇异果和核桃，拌匀即食。','Spread the fresh rice thinly until just warm, then spoon into a cup. Layer with yogurt, kiwi and walnuts. Stir and eat immediately.');
-b('番茄莳萝奶酪玉米盘','Tomato dill corn with cottage cheese',10,'salad','corn curd cherry cuke dill pep','玉米与番茄、黄瓜拌匀，放上沥干的茅屋奶酪，用莳萝和黑胡椒调味。','Combine the corn, tomatoes and cucumber. Top with drained cottage cheese, dill and black pepper.');
+b('番茄莳萝奶酪玉米盘','Tomato dill corn with cottage cheese',10,'salad','corn curd cherry cuke dill pep','玉米与番茄、黄瓜拌匀，放上茅屋奶酪，用莳萝和黑胡椒调味。','Combine the corn, tomatoes and cucumber. Top with cottage cheese, dill and black pepper.');
 b('青菜葱香鸡蛋米粉','Scallion egg rice noodle soup',20,'soup','vermicelli egg bok carrot onion sesoil');
 b('金枪鱼黄瓜全麦卷','Tuna cucumber breakfast wrap',10,'wrap','wrap tuna cuke lettuce mustard lemon');
 b('火鸡肉末彩椒土豆锅','Turkey & pepper potato hash',20,'pan','potato turkey pepper onion paprika oil','土豆加橄榄油在不粘锅里煎 3 分钟，放彩椒和熟火鸡肉末翻炒 2 分钟。撒烟熏甜椒粉和葱花。','Brown the potato in olive oil in a nonstick pan for 3 minutes. Stir in peppers and cooked turkey for another 2 minutes. Add paprika and spring onion.');
@@ -280,5 +285,5 @@ d('番茄毛豆焖荞麦面','Tomato and edamame soba',22,'pan','soba ed tom zuc
  '用橄榄油中火炒番茄 3 分钟，压出汁。拌入熟毛豆、西葫芦和荞麦面，盖上锅盖小火焖 2 分钟至热透，拌入罗勒。',
  'Cook the tomatoes in olive oil over medium heat for 3 minutes, crushing to release the juice. Fold in the cooked edamame, courgette and noodles. Cover and cook on low for 2 minutes until hot throughout. Stir in basil.');
 d('柠檬莳萝奶酪藜麦碗','Lemon dill cottage cheese quinoa',16,'bowl','quinoa curd asparagus cuke lemon dill',
- '将莳萝和柠檬汁拌入沥干的奶酪。把芦笋和黄瓜拌入温藜麦，最后放上调味奶酪，现做现吃。',
- 'Mix the dill and lemon juice into the drained cheese. Toss the asparagus and cucumber with warm quinoa. Spoon the cheese on top and serve immediately.');
+ '将莳萝和柠檬汁拌入茅屋奶酪。把芦笋和黄瓜拌入温藜麦，最后放上调味奶酪，现做现吃。',
+ 'Mix the dill and lemon juice into the cottage cheese. Toss the asparagus and cucumber with warm quinoa. Spoon the cheese on top and serve immediately.');

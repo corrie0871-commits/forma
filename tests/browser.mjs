@@ -25,11 +25,16 @@ async function fixture(t){
  await new Promise(resolve=>probe.close(resolve));
  const app=createApp({origin,dbPath:':memory:',production:false,dataKey:randomBytes(32).toString('hex'),
   aiBaseUrl:'',aiKey:'',aiModel:'',oauth:{},adminKey:''});
- t.after(()=>app.close());
+ let browser;
+ t.after(async()=>{
+  await browser?.close();
+  const ending=app.close();
+  app.server.closeAllConnections();
+  await ending;
+ });
  app.server.listen(port,'127.0.0.1');
  await once(app.server,'listening');
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
- t.after(()=>browser.close());
+ browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
  return {origin,browser,db:app.db};
 }
 
@@ -336,5 +341,111 @@ for(const width of [320,390,1440])test('Library and meal planner · '+width+'px'
  const weekly=await $('.daymenu button span').allTextContents();
  assert.equal(weekly.length,21);assert.equal(new Set(weekly).size,21);
  await $('.daymenu button').first().click();await $('#modal [data-do=weekMeals]').click();await tap('close');
+ assert.deepEqual(errors,[]);
+});
+
+for(const width of [320,390,1280])test('3D player, weekly plan and ingredient details · '+width+'px',async t=>{
+ const {browser,origin}=await fixture(t);
+ const mobile=width<700,english=width===320;
+ const page=await browser.newPage({viewport:{width,height:english?640:840},isMobile:mobile,hasTouch:mobile,reducedMotion:english?'reduce':'no-preference'});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.setDefaultTimeout(7500);
+ if(english)await page.addInitScript(()=>{
+  const original=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(k,...a){return k.includes('webgl')?null:original.call(this,k,...a)};
+ });
+ const $=q=>page.locator(q),click=q=>$(q).first().click();
+ const fit=async()=>{
+  assert.ok(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open],dialog[open] .pv-scroll,dialog[open] forma-motion')].every(el=>el.scrollWidth<=el.clientWidth+1)));
+ };
+ const player='#modal forma-motion',action=name=>click(player+' [data-player='+name+']');
+ const ready='#modal canvas[data-ready=true]';
+ await page.goto(origin+'/?exercise=lateralraise&lang='+(english?'en':'zh')+'#workout');
+ await $(ready).waitFor();await fit();
+ const engine=await $(ready).getAttribute('data-renderer');
+ t.diagnostic(engine);
+ if(english)assert.equal(engine,'software');
+ const range=$(player+' input[type=range]');
+ if(english)await action('play');
+ const value=await range.inputValue();
+ await page.waitForFunction(v=>document.querySelector('#modal forma-motion input').value!==v,value);
+ await action('play');await action('speed');
+ assert.equal(await $(player+' [data-player=speed]').textContent(),'0.5×');
+ await action('step1');assert.equal(await range.inputValue(),'490');
+ const target=player+' .main-muscle [data-region=deltMid]';
+ assert.equal(await $(target).textContent(),english?'Middle deltoid':'三角肌中束');
+ await click(target);assert.ok(await range.isDisabled());
+ await action('view3');assert.ok(await range.isEnabled());
+ await $(ready).press('ArrowLeft');
+ assert.equal(await $(player+' .motion-views [aria-pressed=true]').count(),0);
+ await action('home');await action('plus');await action('minus');
+ await click('#modal [data-do=program-shoulders]');
+ await $('[data-program-focus=shoulders][aria-pressed=true]').waitFor();
+ assert.equal(await $('[data-program-day]').count(),7);
+ assert.equal(await $('[data-program-focus]').count(),10);
+ await fit();
+ await click('[data-program-day="1"]');await click('[data-program-day="0"]');
+ await click('[data-program-focus=glutes]');await click('.pv-move summary');
+ await $('#modal .pv-move[open] canvas').scrollIntoViewIfNeeded();
+ await $('#modal .pv-move[open] canvas[data-ready=true]').waitFor();
+ await click('[data-program-apply]');
+ await page.reload();
+ await $('[data-do=program]').first().waitFor();await click('[data-do=program]');
+ await $('[data-program-focus=glutes][aria-pressed=true]').waitFor();await click('#modal .close');
+ await page.goto(origin+'/?exercise=clam#workout');
+ await $(ready).waitFor();await action('mirror');
+ assert.equal(await $(player+' [data-player=mirror]').getAttribute('aria-pressed'),'true');
+ await click('#modal .close');
+ await click('[data-do=begin]');await $(ready).waitFor();await fit();
+ await click('#modal [data-do=pause]');await click('#modal .close');
+ await page.goto(origin+'/#food');
+ await $('.plate-energy').first().waitFor();assert.equal(await $('.plate-energy').count(),3);
+ await click('.recipe-title');
+ const total=Number((await $('.energy-head strong').textContent()).match(/\d+/)[0]);
+ const rows=await $('.portion-list li b').allTextContents();
+ assert.equal(total,rows.reduce((s,v)=>s+parseInt(v,10),0));
+ assert.equal(await $('#modal .instructions li').count(),4);
+ await click('.energy-source summary');await fit();
+ assert.equal(await $('.energy-source li').count(),rows.length);
+ assert.deepEqual(errors,[]);
+});
+
+test('all 81 default camera views render motion and visible target pixels on a phone',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin+'/#workout');
+ await page.waitForSelector('.move');
+ const checks=await page.evaluate(async()=>{
+  const {exercises}=await import('/engine.mjs');
+  const {renderer}=await import('/figure.mjs');
+  const {viewFor}=await import('/poses.mjs');
+  const out=[],flat=document.createElement('canvas');
+  flat.width=318;flat.height=266;
+  const ctx=flat.getContext('2d',{willReadFrequently:true});
+  for(const key of Object.keys(exercises)){
+   const el=document.createElement('canvas');
+   el.style.cssText='width:318px;height:266px';document.body.append(el);
+   const r=renderer(el,key),{angle,elevation}=viewFor(key);
+   const hashes=new Set();let red=0;
+   for(const phase of [0,.25,.49,.8]){
+    r.render({phase,angle,elevation,zoom:1});
+    ctx.clearRect(0,0,318,266);ctx.drawImage(el,0,0,318,266);
+    const data=ctx.getImageData(0,0,318,266).data;
+    let n=0,h=17;
+    for(let i=0;i<data.length;i+=4)if(data[i+3]>25){
+     if(data[i]>data[i+1]*2.25&&data[i]>100)n++;
+     h=(Math.imul(h,31)+data[i]+i)|0;
+    }
+    hashes.add(h);red=Math.max(red,n);
+   }
+   out.push({key,red,frames:hashes.size});r.dispose();el.remove();
+  }
+  return out;
+ });
+ assert.equal(checks.length,81);
+ assert.deepEqual(checks.filter(c=>c.frames<2||c.red<5),[]);
  assert.deepEqual(errors,[]);
 });
