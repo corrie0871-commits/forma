@@ -1,5 +1,6 @@
 import {events} from '../dist/metrics-labels.mjs';
 import {movements} from '../dist/movements.mjs';
+import {validCardio} from '../dist/cardio.mjs';
 import {dayAt,eligibleLift,upcomingMoves,weekKind} from '../dist/base.mjs';
 import {sessionPosition,strengthGroups} from '../dist/programs.mjs';
 import http from 'node:http';
@@ -16,7 +17,7 @@ const fail=(code,message)=>Object.assign(new Error(message),{status:code});
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const token=()=>randomBytes(32).toString('base64url');
 export const goals=['提升力量与线条','建立规律运动习惯','改善体能与精神状态'];
-const dailyKeys=['ready','short','bodyOnly','steps','swaps','moveIds','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
+const dailyKeys=['cardioLog','ready','short','bodyOnly','steps','swaps','moveIds','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
 const movementIds=new Set([
  ...Object.keys(movements),
  'warm','roll','side','walk','march','release','cool','heel','touch','swing','reach','breathe','ankle','slow','stepback','knee','pace','shift','sway'
@@ -28,7 +29,7 @@ const enumFields={
  frequency:[2,3,4],ready:['good','low','pause'],workoutKind:['strength','walk','recovery']
 };
 const flags=['short','configured','measured','bodyOnly'];
-const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor','moveSchedule',...Object.keys(enumFields),...flags,...dailyKeys]);
+const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor','moveSchedule','cardioSchedule',...Object.keys(enumFields),...flags,...dailyKeys]);
 const between=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 function validateSchedule(s,day){
@@ -51,6 +52,8 @@ function validateSchedule(s,day){
 }
 function protectLoggedWork(old,next,day){
  const reject=()=>{throw fail(409,'请保留已完成的训练记录')};
+ if(old.cardioLog?.length&&next.cardioLog===undefined)reject();
+ if(Object.keys(old.cardioSchedule||{}).length&&next.cardioSchedule===undefined)reject();
  if(old.done.includes('move')){
   if(!next.done.includes('move'))reject();
   for(const field of ['effort','sessionMinutes','workoutKind','steps','swaps','moveIds']){
@@ -84,9 +87,10 @@ export function validateState(s,day){
  for(const k of ['menu','meals'])if(s[k]!==undefined&&(!Array.isArray(s[k])||s[k].length!==3||s[k].some(v=>!between(v,k==='menu'?0:-1,100))))throw fail(400,'餐食记录不正确');
  if(s.anchor!==undefined&&!isDate(s.anchor))throw fail(400,'计划日期不正确');
  if(s.moveSchedule!==undefined)validateSchedule(s,day);
+ if(!validCardio(s,day,day&&dayAt(day,6)))throw fail(400,'有氧训练项目、日期或时长不正确');
  return JSON.parse(JSON.stringify(s));
 }
-const privacyVersion='privacy-v3';
+const privacyVersion='privacy-v4';
 const fresh=()=>({done:[],water:0,goal:goals[0],minutes:'15',adjusted:false,meal:0});
 async function passwordHash(p,salt=randomBytes(16).toString('hex')){const b=await derive(p,salt,64,{N:16384,r:8,p:1});return salt+':'+b.toString('hex')}
 async function passwordCheck(p,stored){if(!stored.includes(':'))return false;const [salt,value]=stored.split(':');const actual=(await passwordHash(p,salt)).split(':')[1];return timingSafeEqual(Buffer.from(value,'hex'),Buffer.from(actual,'hex'))}
@@ -127,6 +131,9 @@ export function createApp(options={}){
    const schedule=upcomingMoves(value.moveSchedule,day);
    if(schedule)value.moveSchedule=schedule;
    else delete value.moveSchedule;
+   const cardio=upcomingMoves(value.cardioSchedule,day);
+   if(cardio)value.cardioSchedule=cardio;
+   else delete value.cardioSchedule;
    Object.assign(value,{done:[],water:0,adjusted:false});
    db.prepare('UPDATE records SET payload=?,day=?,version=version+1 WHERE user_id=?').run(seal(value,id),day,id);
    row.version++;

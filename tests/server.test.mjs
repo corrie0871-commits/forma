@@ -153,7 +153,7 @@ test('model access needs consent and never forwards saved history, identity or e
  assert.doesNotMatch(JSON.stringify((await client('export')).data),/What is a warm-up|explain a cool-down/)
 })
 
-test('privacy-v3 and 15 minutes apply to new password and OAuth accounts without rewriting previous choices',async t=>{
+test('privacy-v4 and 15 minutes apply to new password and OAuth accounts without rewriting previous choices',async t=>{
  const f=await fixture(t,{
   oauth:{github:{clientId:'demo',clientSecret:'mock'}},
   oauthFetch:async url=>Response.json(url.includes('/access_token')?{access_token:'mock'}:{id:12345})
@@ -162,7 +162,7 @@ test('privacy-v3 and 15 minutes apply to new password and OAuth accounts without
  const first=(await user('register','POST',account)).data
  assert.equal(first.state.minutes,'15')
  const consent=username=>f.db.prepare('SELECT consent FROM users WHERE username=?').get(username).consent
- assert.equal(consent(account.username),'privacy-v3')
+ assert.equal(consent(account.username),'privacy-v4')
  f.db.prepare('UPDATE users SET consent=? WHERE username=?').run('privacy-v1',account.username)
  const old={...first.state,minutes:'25'}
  assert.equal((await user('state','PUT',{state:old,version:first.version,day:first.day})).status,200)
@@ -176,7 +176,7 @@ test('privacy-v3 and 15 minutes apply to new password and OAuth accounts without
  const cookie=callback.headers.getSetCookie().find(c=>c.startsWith('forma=')).split(';')[0]
  const oauth=await (await fetch(f.url+'/api/me',{headers:{cookie}})).json()
  assert.equal(oauth.state.minutes,'15')
- assert.equal(consent(oauth.username),'privacy-v3')
+ assert.equal(consent(oauth.username),'privacy-v4')
 })
 
 test('browser account queue and planner round-trip daily changes with version checks and the same day boundary',async t=>{
@@ -335,3 +335,38 @@ test('future strength choices survive sign-in and rollover, expire, and cannot o
  assert.equal(after.history[0].sessionMinutes,14)
  assert.deepEqual(after.history.at(-1).moveSchedule,draft.moveSchedule)
 })
+
+test('mixed cardio and strength sync, export, version conflicts, corrections and overnight rollover',async t=>{
+ const {summary,dayAt}=await import('../dist/base.mjs');
+ let now=new Date('2026-12-31T15:00:00Z');
+ const f=await fixture(t,{now:()=>now}),client=f.client();
+ const user=(await client('register','POST',registration('cardio_sync'))).data;
+ const day=user.day,tomorrow=dayAt(day,1);
+ const put=(state,version,date=day)=>client('state','PUT',{state,version,day:date});
+ const run={id:'aaaaaaaaaaaaaaaa',key:'treadmillrun',minutes:30},ride={id:'bbbbbbbbbbbbbbbb',key:'spin',minutes:20};
+ const plan={...user.state,cardioSchedule:{[day]:[run],[tomorrow]:[ride]}};
+ assert.equal((await put(plan,0)).status,200);
+ const lift={...plan,sessionMinutes:25,workoutKind:'strength',done:['move'],effort:'刚刚好'};
+ assert.equal((await put(lift,1)).status,200);
+ const mixed={...lift,cardioLog:[{...run,distance:4.5}]};
+ assert.equal((await put(mixed,2)).status,200);
+ assert.equal((await put(mixed,2)).status,409);
+ assert.equal((await put(lift,3)).status,409);
+ assert.equal((await put({...mixed,sessionMinutes:55},3)).status,409);
+ assert.equal((await put({...mixed,cardioLog:[run,run]},3)).status,400);
+ const me=(await client('me')).data;
+ assert.deepEqual(me.state,mixed);
+ assert.equal(summary(me.history,day).minutes,55);
+ assert.equal((await client('export')).data.history[0].cardioLog[0].distance,4.5);
+ assert.ok(!f.db.prepare('SELECT payload FROM records').get().payload.includes('treadmillrun'));
+ assert.equal((await put({...mixed,cardioLog:[]},3)).status,200);
+ assert.equal((await put(mixed,4)).status,200);
+ now=new Date('2026-12-31T16:00:05Z');
+ const next=(await client('me')).data;
+ assert.deepEqual(next.state.cardioSchedule,{[tomorrow]:[ride]});
+ assert.equal(next.state.cardioLog,undefined);
+ assert.equal(next.state.sessionMinutes,undefined);
+ assert.equal((await put({...next.state,cardioLog:[ride]},next.version,tomorrow)).status,200);
+ const stats=summary((await client('me')).data.history,tomorrow);
+ assert.deepEqual([stats.minutes,stats.cardio,stats.count,stats.strength],[75,50,2,1]);
+});

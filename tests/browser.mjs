@@ -620,3 +620,126 @@ test('a gym preview preserves existing home preferences and requires an explicit
  assert.equal(await prefs(),'body');await click('[data-program-apply]');
  await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await prefs(),'gym');
 });
+
+test('mobile logs a strength workout plus a treadmill run, corrects it and keeps both on refresh',async t=>{
+ const {browser,origin}=await fixture(t),page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ const $=s=>page.locator(s),click=s=>$(s).first().click(),errors=[];
+ page.setDefaultTimeout(5600);page.on('pageerror',e=>errors.push(e.message));
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1')).state);
+ const submit=()=>click('#cardio-entry button[type=submit]');
+ await page.goto(origin+'/?cardio=plan#home');
+ await $('#cardio-entry').waitFor();await submit();await $('.ca-done').waitFor();
+ assert.equal((await saved()).cardioLog,undefined);
+ await page.goto(origin+'/#workout');await click('[data-do=begin]');
+ for(let i=0;i<5;i++)await click('#modal [data-do=next-'+i+']');
+ await click('#finish label:has(input[name=effort][value="1"])');
+ await $('#finish [name=duration]').fill('25');await click('#finish [type=submit]');
+ await click('#modal .ca-after');
+ assert.equal(await $('#cardio-entry [name=key]').inputValue(),'treadmillrun');
+ await $('#cardio-entry [name=distance]').fill('4.5');
+ assert.match(await $('.ca-caption').innerText(),/55/);
+ await submit();await page.reload();await $('.ca-day').waitFor();
+ assert.deepEqual((await $('.numbers b').allTextContents()).slice(0,2),['55','1']);
+ assert.deepEqual(await $('.ca-day .ca-entry b').allTextContents(),['全身力量','跑步机跑步']);
+ assert.match(await $('.ca-day').innerText(),/4.5 km/);
+ assert.equal((await saved()).steps,31);
+ await click('.ca-edit');await click('[data-minutes="45"]');await submit();
+ assert.equal(await $('.bars b').last().innerText(),'70');
+ await click('.ca-add');await $('#cardio-entry [name=key]').selectOption('spin');await click('[data-minutes="10"]');await submit();
+ assert.equal(await $('.bars b').last().innerText(),'80');
+ assert.equal((await saved()).cardioLog.length,2);
+ await click('.ca-edit');await click('.ca-remove');await click('.ca-confirm');
+ assert.equal(await $('.bars b').last().innerText(),'35');
+ await page.goto(origin+'/#home');await click('.ca-done');await submit();
+ assert.equal(await $('.bars b').last().innerText(),'65');
+ assert.equal((await saved()).sessionMinutes,25);
+ // Correct the type on an already linked log, then link it back without adding any time.
+ const existing=(await saved()).cardioLog[1].id;
+ for(const activity of ['bike','treadmillrun']){
+  await $('.ca-edit').last().click();
+  await $('#cardio-entry [name=key]').selectOption(activity);await submit();
+  assert.equal(await $('.bars b').last().innerText(),'65');
+  assert.equal((await saved()).cardioLog[1].id===existing,activity==='treadmillrun');
+ }
+ await page.goto(origin+'/#home');await $('#cardio-today').waitFor();
+ assert.equal(await $('.ca-done').count(),0);
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+ assert.deepEqual(errors,[]);
+});
+
+test('weekly cardio drafts follow date and variant, standalone sessions match selected planned minutes',async t=>{
+ const {browser,origin}=await fixture(t),page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+ page.setDefaultTimeout(5600);
+ const $=s=>page.locator(s),click=s=>$(s).first().click();
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1')));
+ await page.goto(origin+'/?lang=en&program=full#workout');
+ await click('[data-program-day="0"]');await click('.pv-cardio summary');
+ await $('.pv-cardio select').selectOption('swim');await $('.pv-cardio input').fill('60');
+ await click('[data-ca-add]');await click('[data-program-variant="1"]');
+ await click('[data-program-day="1"]');await click('.pv-cardio summary');
+ await $('.pv-cardio select').selectOption('erg');await $('.pv-cardio input').fill('25');
+ await click('[data-program-day="0"]');await click('.pv-cardio summary');
+ await $('.pv-cardio select').selectOption('bike');await $('.pv-cardio input').fill('15');
+ assert.equal(await page.evaluate(()=>document.querySelector('#modal').scrollWidth-document.querySelector('#modal').clientWidth),0);
+ assert.equal(await saved(),null);
+ await click('[data-program-apply]');await $('#modal').waitFor({state:'hidden'});
+ const {state,day}=await saved();
+ assert.deepEqual(state.cardioSchedule[day].map(e=>e.minutes),[60,15]);
+ assert.equal(Object.keys(state.cardioSchedule).length,2);
+ await page.goto(origin+'/#health');await click('.ca-add');
+ assert.equal(await $('#cardio-entry [name=duration]').inputValue(),'60');
+ await $('#cardio-entry [name=key]').selectOption('bike');
+ assert.equal(await $('#cardio-entry [name=duration]').inputValue(),'15');
+ await click('#cardio-entry [type=submit]');
+ assert.deepEqual((await $('.numbers b').allTextContents()).slice(0,2),['15','1']);
+ assert.deepEqual((await saved()).state.done,[]);
+ assert.equal((await saved()).state.cardioLog[0].id,state.cardioSchedule[day][1].id);
+ await page.goto(origin+'/?exercise=erg#workout');await click('#modal [data-do=cardioLog]');
+ assert.equal(await $('#cardio-entry [name=key]').inputValue(),'erg');
+ await click('#modal .close');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+});
+
+test('a stale guest tab cannot silently replace another tab’s training log',async t=>{
+ const {browser,origin}=await fixture(t),context=await browser.newContext({reducedMotion:'reduce'});
+ const a=await context.newPage(),b=await context.newPage();
+ for(const page of [a,b])page.setDefaultTimeout(5600);
+ await a.goto(origin+'/?cardio=log#health');await b.goto(origin+'/?cardio=plan#home');
+ await b.locator('#cardio-entry').waitFor();
+ await a.locator('#cardio-entry [type=submit]').click();
+ await b.locator('#cardio-entry [type=submit]').click();
+ await b.locator('#modal [data-do=reload]').waitFor();
+ await a.reload();
+ assert.equal(await a.locator('.numbers b').first().innerText(),'30');
+});
+
+test('signed-in cardio-only day syncs without scheduling untouched defaults or leaking paused dates',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width:1280,height:860},reducedMotion:'reduce'});
+ page.setDefaultTimeout(6000);
+ const $=s=>page.locator(s),click=s=>$(s).first().click();
+ const request=page.context().request;
+ const signed=await request.post(origin+'/api/register',{headers:{Origin:origin},data:{username:'cardio_member',password:'not-a-real-password-2026',adult:true,consent:true}});
+ assert.equal(signed.status(),200);
+ const account=async()=>await (await request.get(origin+'/api/me')).json();
+ const save=async s=>{
+  const writing=page.waitForResponse(r=>r.url()===origin+'/api/state'&&r.request().method()==='PUT');
+  await click(s);assert.equal((await writing).status(),200);
+ };
+ await page.goto(origin+'/?program=full#workout');
+ await click('.pv-cardio summary');await save('[data-program-apply]');
+ assert.equal((await account()).state.cardioSchedule,undefined);
+ await click('#cardio-today [data-do=cardioPlan]');await save('#cardio-entry [type=submit]');
+ await click('.ca-done');await $('#cardio-entry [name=duration]').fill('28');
+ await save('#cardio-entry [type=submit]');
+ await page.reload();await $('.ca-day').waitFor();
+ assert.deepEqual((await $('.numbers b').allTextContents()).slice(0,2),['28','1']);
+ const data=await account();
+ assert.deepEqual(data.state.done,[]);
+ assert.equal(data.history[0].cardioLog[0].minutes,28);
+ assert.equal(data.state.cardioSchedule[data.day][0].minutes,30);
+ await page.goto(origin+'/#coach');await click('[data-do=unwell]');await save('#adjust button[type=submit]');
+ await click('#cardio-today [data-do=cardioPlan]');
+ assert.equal(await $('#cardio-entry select[name=date] option').count(),6);
+ assert.notEqual(await $('#cardio-entry select[name=date]').inputValue(),data.day);
+});

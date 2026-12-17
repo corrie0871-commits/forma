@@ -1,11 +1,13 @@
 import './metrics.mjs';
+import {cardioMinutes} from './cardio.mjs';
 import {gearLabels,gearOptions,equipmentName,exerciseImage} from './gear.mjs';
 import {storage,request,emit,accountStore} from './backend.js';
 import {fresh,resetDay,goals,efforts,summary,today,dayAt,weekKind} from './base.mjs';
-let facility,planAlternatives,buildPlan,exercises,menuFor,movements,groups,recipes,candidates,availableLifts,updatePreferences,requiresPlanConfirmation,nextMove,mealPool,mealOffset,nextMenu,mealWeek;
+let cardioView,facility,planAlternatives,buildPlan,exercises,menuFor,movements,groups,recipes,candidates,availableLifts,updatePreferences,requiresPlanConfirmation,nextMove,mealPool,mealOffset,nextMenu,mealWeek;
 let demo,cues,compareMarkup,openedDemo=false;
 async function loadLibrary(){
- const [player,copy,gym]=await Promise.all([import('./player.mjs'),import('./quick-cues.mjs'),import('./gym-compare.mjs')]);
+ const [player,copy,gym,cardio]=await Promise.all([import('./player.mjs'),import('./quick-cues.mjs'),import('./gym-compare.mjs'),import('./cardio-view.mjs')]);
+ cardioView=cardio.cardioView;
  compareMarkup=gym.compareMarkup;
  facility=await import('./equipment.mjs');
  demo=player.demo;cues=copy.cues;
@@ -37,16 +39,30 @@ function defaultGym(saved={}){
  return result;
 }
 let day=today(),guest=storage.read('forma-local-v1',{}),rows=guest.rows||[],state=guest.state?{...fresh(),...(guest.day===day?guest.state:resetDay(guest.state,day))}:defaultGym();
+let guestSnapshot=JSON.stringify(guest),guestConflict=false;
+function staleGuest(){
+ return !cloud.user&&JSON.stringify(storage.read('forma-local-v1',{}))!==guestSnapshot;
+}
+function conflictNotice(){
+ show(t('另一页面更新了记录','Another tab updated your log'),hint(t('本页修改尚未保存。请先导出需要保留的内容，刷新后再记录。','Changes in this tab were not saved. Export a copy if needed, then refresh and try again.'))+mainButton('reload',t('刷新最新记录','Refresh records'))+button('export',t('导出本页记录','Export this tab’s log'),'text'));
+}
 let durationPicked=false,selected=state.minutes,config=null,busy=true,localOK=true,stopMotion=()=>{},timerHandle,clock,noticeHandle,chatLog=[],waiting=false,modalCleanup=()=>{},viewVersion=0;
 function notify(text){clearTimeout(noticeHandle);$('#notice').textContent=text;$('#notice').classList.add('on');noticeHandle=setTimeout(()=>$('#notice').classList.remove('on'),3500)}
-const statusLabel=()=>!cloud.user?localOK?t('保存在此浏览器','Saved on this device'):t('临时模式 · 无法本地保存','Temporary · storage unavailable'):({saved:t('云端已保存','Synced'),saving:t('正在同步…','Syncing…'),error:t('未同步 · 点此处理','Not synced · review')})[cloud.status()];
+const statusLabel=()=>!cloud.user?guestConflict?t('记录有冲突 · 点此处理','Conflict · review'):localOK?t('保存在此浏览器','Saved on this device'):t('临时模式 · 无法本地保存','Temporary · storage unavailable'):({saved:t('云端已保存','Synced'),saving:t('正在同步…','Syncing…'),error:t('未同步 · 点此处理','Not synced · review')})[cloud.status()];
 const cloud=accountStore(status=>{document.querySelectorAll('[data-sync]').forEach(el=>el.textContent=statusLabel());if(status==='error')notify(t('更改未同步。请打开账户查看或导出未保存的记录。','Sync failed. Open your account to review or export pending changes.'))});
 const plan=()=>buildPlan(state,day,rows);
 const errText=e=>!en&&e.status?e.message:({400:'Check your entries and try again.',401:'Check your login or recovery details.',403:'Please check consent or sign in again.',409:'Account or data conflict. Reload or choose a different name.',429:'Please try again later.',502:'The coach is unavailable. Try again later.'}[e.status]||t('暂时连接不上，请稍后重试。','Connection failed. Please try again.'));
 function persist(){
  rows=[{day,...structuredClone(state)},...rows.filter(r=>r.day!==day)].slice(0,35);
  if(cloud.user)return cloud.push(state);
- localOK=storage.write('forma-local-v1',{state,day,rows});
+ if(staleGuest()){
+  guestConflict=true;
+  queueMicrotask(conflictNotice);
+  return Promise.resolve(false);
+ }
+ const data={state,day,rows};
+ localOK=storage.write('forma-local-v1',data);
+ if(localOK)guestSnapshot=JSON.stringify(data);
  if(!localOK)notify(t('设备未允许存储，关闭页面后更改将丢失。','Storage unavailable. Changes will be lost on close.'));
  return Promise.resolve(localOK);
 }
@@ -141,6 +157,10 @@ function render(scroll=false){
  if(!openedDemo&&!busy&&route()==='workout'&&params.has('program')&&(params.get('program')==='full'||Object.hasOwn(groups,params.get('program')))){
   openedDemo=true;void act('program-'+params.get('program')+'-'+(params.get('gear')||''));
  }
+ if(!busy&&!openedDemo&&['health','home','workout'].includes(route())&&['log','plan'].includes(params.get('cardio'))){
+  openedDemo=true;const url=new URL(location.href);url.searchParams.delete('cardio');history.replaceState({},'',url);
+  cardioUI().form(params.get('cardio')==='plan');
+ }
  if(route()==='discover')import('./brand.js').then(m=>{if(viewVersion===rev)stopMotion=m.installMotion($('.hero canvas'))}).catch(()=>{});
 }
 const hint=(text)=>`<p class="hint">${text}</p>`;
@@ -152,10 +172,23 @@ function explain(p){
  const base=p.easier?t('上次感觉吃力，这次减少次数，只安排一组。','Your last session felt hard. Start with fewer reps and one set.'):p.progress?t('前两次力量训练都很轻松，今天每组可多尝试 1 次。','Your last two strength sessions felt easy. Try one extra rep per set.'):t('从能控制的幅度开始，组间按需休息。','Work in a comfortable range. Rest between sets as needed.');
  return (p.moves?.length&&state.focus&&state.focus!=='full'&&p.moves.some(m=>movements[m.key]?.group===state.focus)?t('重点练习','Focus on ')+muscleName(state.focus)+t('，也兼顾其他部位。','. '):'')+(state.short?t('只调整今天的时长。','Shortened for today only. '):'')+base;
 }
+function cardioUI(){
+  return cardioView({state,day,rows,en,paused:state.ready==='pause',kinds:kinds(),button,minutes,show,submit,
+   async save(next,planning,remove,date){
+    state=next;
+    const saved=persist();
+    go(planning?'home':'health');
+    const target=$(planning?'#cardio-today':'#cardio-history');
+    if(planning&&date!==day&&target.querySelector('details'))target.querySelector('details').open=true;
+    target.scrollIntoView({block:'nearest'});
+    if(await saved)notify(remove?t('已移除','Removed'):planning?t('有氧计划已保存','Cardio plan saved'):t('有氧记录已保存','Cardio logged'));
+   }
+  });
+}
 function week(){
  const start=state.anchor||day;
  return `<div class="week">${Array.from({length:7},(_,i)=>{const date=dayAt(day,i),k=i?weekKind({...state,anchor:start},date):plan().kind;
- return `<div class="${i?'':'current'}"><span>${i?new Intl.DateTimeFormat(t('zh-CN','en'),{weekday:'short',timeZone:'UTC'}).format(new Date(date)):t('今天','Today')}</span><b>${date.slice(8)}</b><small>${!i&&state.done.includes('move')?t('已完成','Done'):{strength:t('力量','Lift'),walk:t('步行','Walk'),recovery:t('恢复','Rest'),pause:t('暂停','Pause')}[k]}</small></div>`}).join('')}</div>`;
+ return `<div class="${i?'':'current'}"><span>${i?new Intl.DateTimeFormat(t('zh-CN','en'),{weekday:'short',timeZone:'UTC'}).format(new Date(date)):t('今天','Today')}</span><b>${date.slice(8)}</b><small>${!i&&state.done.includes('move')?t('已完成','Done'):{strength:t('力量','Lift'),walk:t('步行','Walk'),recovery:t('恢复','Rest'),pause:t('暂停','Pause')}[k]}</small>${state.cardioSchedule?.[date]?.length?'<small class="ca-flag">'+t('+ 有氧','+ Cardio')+'</small>':''}</div>`}).join('')}</div>`;
 }
 const programButton=()=>button('program',t('按部位选计划','Choose focus'),'outline program-link');
 function homeView(){
@@ -166,6 +199,7 @@ function homeView(){
  ${mainButton(p.paused?'checkin':'workout',p.paused?t('更新状态','Check in'):done?t('查看训练','Review session'):t('查看动作','See workout'))}</div></section>
  <section class="daily"><h2>${t('今天的行动','Daily actions')}</h2>${[['workout',1,logged,'move'],['food',2,t('记录一餐','Log a meal'),'meal'],['rest',7,t('留出放松时间','Make time to unwind'),'rest']].map(([a,n,l,k])=>button(a,icon(n)+l+'<strong>'+(state.done.includes(k)?'✓':k==='rest'?'+':'↗')+'</strong>','action-row')).join('')}
  <div class="action-row">${icon(6)}${t('饮水','Water')}<strong>${button('minus','−','','aria-label="'+t('少一杯','Remove a glass')+'"')} ${state.water} ${button('plus','+','','aria-label="'+t('加一杯','Add a glass')+'"')}</strong></div></section></div>
+ ${cardioUI().todayCard()}
  <section class="slab"><div class="section-title"><h2>${t('未来七天','Next seven days')}</h2>${done?'':button('checkin',t('今天有点累？','Low energy?'),'quiet')}</div>${week()}${programButton()}${hint(done?t('今天已记录。调整偏好会用于之后的计划。','Today is logged. Changes apply to upcoming sessions.'):explain(p))}</section>
  <div class="footer-actions">${button('share',t('分享训练邀请','Invite a friend'),'outline')}${button('account',cloud.user?t('账户设置','Account settings'):t('登录以跨设备同步','Sign in to sync'),'outline')}</div>`;
 }
@@ -183,6 +217,7 @@ function workoutView(){
  const group=new URL(location.href).searchParams.get('compare')||(params.has('equipment')&&params.get('equipment')==='cardio'?'cardio':state.focus);
  return `<div class="section-title gc-heading"><h1>${t('健身房器械','Gym studio')}</h1><div>${directoryButton()}${button('jumpToday','<span class="gc-short">'+t('今日','Today')+'</span><span class="gc-long">'+t('今日训练','Today’s routine')+'</span> ↓','outline')}</div></div>
  ${compareMarkup(group,en)}
+ ${cardioUI().todayCard()}
  <section class="workout-plan" id="session-today">${todayView()}</section>`;
 }
 function todayView(){
@@ -252,7 +287,7 @@ function finishForm(){
  if(plan().paused||state.done.includes('move'))return;
  show(t('今天练得怎么样？','How did that feel?'),`<form id="finish">${optionSet('effort',t('训练感受','Effort'),effortText(),-1)}
  <label>${t('实际训练分钟数','Actual minutes')}<input name="duration" type="number" min="1" max="60" required inputmode="numeric" placeholder="${t('计划为 ','Planned ')+minutes(plan().mins)}"></label>
- ${hint(t('按实际情况记录，感受会帮助调整下次训练。','Log your actual time. Effort informs your next session.'))}${submit(t('保存本次训练','Save session'))}</form>`)
+ ${hint(t('只填本次主训练时长。有氧可在保存后单独记录。','Enter only this session. Log any extra cardio separately after saving.'))}${submit(t('保存本次训练','Save session'))}</form>`)
 }
 const tr=a=>a[+en],muscleName=k=>groups[k]?tr(groups[k]):t('全身','Full body');
 const levelName=k=>k==='new'?t('入门','Beginner'):t('进阶','Intermediate');
@@ -378,12 +413,12 @@ function liftDetails(key){
  if(shelf?.directory&&!shelf.entry&&modal.classList.contains('directory'))shelf.scroll=modal.scrollTop;
  if(facility.cardio[key]){
   const m=facility.cardio[key];
-  const explain=t('有氧器械教学，按时间练习。此演示不会替换力量训练或修改训练记录。','Timed cardio instruction. This demonstration leaves strength sessions and activity logs unchanged.');
+  const explain=t('可加入未来七天的计划，或直接记录今天完成的有氧。','Schedule a session for the next seven days or log today’s cardio.');
   return show(tr(m.name),returnToList()+`<div class="demo-layout">${demo(key)}<div class="technique">
    <div class="tags">${lab('gear',tr(locationKey.name))}${lab('level',levelName(m.level))}</div>
    ${labeled(t('参与肌肉','Muscles involved'),tr(m.muscles))}${lines(m.steps)}
    ${labeled(t('动作纠正','Form check'),tr(m.avoid))}${labeled(t('降低难度','Easier option'),tr(m.easier))}
-   ${hint(explain)}${hint(safety())}${button('directory-cardio',t('看全部有氧器械','Browse cardio')+arrow,'text')}</div></div>`,'article-dialog motion-card');
+   ${hint(explain)}<div class="ca-actions">${cardioUI().toPlan(key)}${cardioUI().toLog(key)}</div>${hint(safety())}${button('directory-cardio',t('看全部有氧器械','Browse cardio')+arrow,'text')}</div></div>`,'article-dialog motion-card');
  }
  const m=movements[key],p=plan(),at=shelf.slot;
  const usable=p.kind==='strength'&&!state.done.includes('move');
@@ -474,8 +509,9 @@ function healthView(){
  const s=summary(rows,day);
  return `<div class="section-title"><h1>${t('最近七天','Last seven days')}</h1>${button('record',t('记录身体状态','Log wellness'),'outline')}</div>
  <section class="slab"><div class="numbers">${[[s.minutes,t('训练分钟','Minutes')],[s.count,t('活动天数','Active days')],[s.mealDays,t('饮食记录天数','Meal days')],[s.sleep??'—',t('平均睡眠时长','Avg sleep (h)')]].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div>
- <div class="bars">${Array.from({length:7},(_,i)=>{const date=dayAt(day,i-6),value=rows.find(r=>r.day===date)?.sessionMinutes;return `<div><b>${value||'—'}</b><i style="--height:${value?value/60*125:2}px"></i><small>${date.slice(5).replace('-','/')}</small></div>`}).join('')}</div>
+ ${cardioUI().bars(s)}
  ${hint(t('按北京时间换日。每日训练分钟数。横线表示没有时长记录，平均睡眠只统计已填写的夜晚。','Daily training minutes (UTC+8). A dash means no time logged. Only recorded nights count toward average sleep.'))}</section>
+ ${cardioUI().history()}
  <section class="slab"><h2>${t('腰围记录','Waist measurements')}</h2>${s.points.map(r=>`<p class="line">${r.day} <b>${Number(r.waist)} cm</b></p>`).join('')||hint(t('可选填。这里仅显示实际测量的记录。','Optional. Only recorded measurements appear here.'))}</section>
  <div class="footer-actions">${button('feedback',t('给个反馈','Give feedback'),'outline') }${button('export',t('导出我的记录','Export my records'),'outline') }${button('interest',t('了解 Plus','Explore Plus'),'outline')}</div>`
 }
@@ -512,6 +548,7 @@ const providers=()=> (config?.oauthProviders||[]).filter(k=>['google','github'].
  return button('oauth-'+k,(cloud.user?linked?t('已绑定 ','Linked '):t('绑定 ','Link '):t('使用 ','Continue with '))+label+(!cloud.user?t(' 登录',''):''),'outline',linked?'disabled':'')
 }).join('');
 function account(mode='login'){
+ if(!cloud.user&&guestConflict)return conflictNotice();
  if(busy)return notify(t('正在连接账户…','Connecting…'));
  if(cloud.user){
   const failed=cloud.status()==='error';
@@ -539,14 +576,14 @@ function importableGuest(){
  if(local.day===day)return local.state;
  const next=resetDay(local.state,day);
  // Carry an upcoming routine forward without copying yesterday's measurements.
- if(!next.moveSchedule)return;
+ if(!next.moveSchedule&&!next.cardioSchedule)return;
  delete next.waist;next.meal=0;
  return next;
 }
 const canImport=()=>cloud.user?.version===0&&!!importableGuest();
 function importOffer(){
  if(!canImport())return closeDialog();
- show(t('带上今天的进度？','Bring today’s progress?'),hint(t('将游客计划、自选动作和今天的饮食与身体记录复制到新账户。请确认是本人的记录。退出登录后本机副本仍可见，可在游客登录窗口清空。','Copy your guest plan, scheduled exercises and today’s meal and body logs to this new account. Confirm they are yours. Local copies remain visible after logout. Clear them from guest sign-in.'))+mainButton('importNow',t('确认导入','Import today'))+button('close',t('暂不导入','Skip'),'text'))
+ show(t('带上今天的进度？','Bring today’s progress?'),hint(t('将游客计划、自选动作、今天的有氧、饮食与身体记录复制到新账户。请确认是本人的记录。退出登录后本机副本仍可见，可在游客登录窗口清空。','Copy your guest plan, scheduled exercises and today’s cardio, meal and body logs to this new account. Confirm they are yours. Local copies remain visible after logout. Clear them from guest sign-in.'))+mainButton('importNow',t('确认导入','Import today'))+button('close',t('暂不导入','Skip'),'text'))
 }
 function analyticsOn(){try{return !navigator.globalPrivacyControl&&navigator.doNotTrack!=='1'&&localStorage.getItem('forma-analytics')==='yes'}catch{return false}}
 function analytics(){
@@ -587,9 +624,14 @@ async function onForm(f){
  case 'adjust':return changePlan({ready:v.ready,short:!!v.short,bodyOnly:!!v.bodyOnly,adjusted:v.ready==='low'});
  case 'finish':{
  const p=plan();if(p.paused||state.done.includes('move'))return;
+ if(day!==today())return show(t('日期已变化','Date changed'),mainButton('reload',t('刷新日期','Reload')));
+ if(cardioMinutes(state.cardioLog)+Number(v.duration)>1440){
+  f.closest('dialog').querySelector('.error').textContent=t('当天训练时长不能超过 24 小时，请核对有氧记录。','Daily training cannot exceed 24 hours. Check your cardio log.');
+  return;
+ }
  state.anchor||=day;Object.assign(state,{effort:efforts[Number(v.effort)],workoutKind:p.kind,sessionMinutes:Number(v.duration),configured:true});
  mark('move',true);persist();go('health');emit('workout_finished');
- show(t('完成了，今天辛苦了。','That’s a wrap.'),`<div class="complete">${icon(3,110)}<h3>${minutes(state.sessionMinutes)} · ${effortText()[Number(v.effort)]}</h3></div>`+hint(t('下次力量训练会参考这次感受。','Your next strength session will reflect your effort.'))+mainButton('close',t('查看进展','See progress'))+button(cloud.user?'share':'account',cloud.user?t('邀请朋友','Invite a friend'):t('登录以同步','Sign in to sync'),'text'));return}
+ show(t('完成了，今天辛苦了。','That’s a wrap.'),`<div class="complete">${icon(3,110)}<h3>${minutes(state.sessionMinutes)} · ${effortText()[Number(v.effort)]}</h3></div>`+hint(t('下次力量训练会参考这次感受。','Your next strength session will reflect your effort.'))+button('cardioLog',t('＋ 再记一项有氧','＋ Add cardio'),'ca-after')+mainButton('close',t('查看进展','See progress'))+button(cloud.user?'share':'account',cloud.user?t('邀请朋友','Invite a friend'):t('登录以同步','Sign in to sync'),'text'));return}
  case 'wellness':
  for(const k of ['sleep','waist']){if(v[k]==='')delete state[k];else state[k]=Number(v[k])}
  state.measured=v.waist!=='';persist();closeDialog();render();return;
@@ -620,6 +662,8 @@ async function act(action,b){
   try{await ready}finally{b.innerHTML=label;b.disabled=false}if(busy)return
  }
  switch(a){
+ case 'cardioLog':
+ case 'cardioPlan':return cardioUI().form(a==='cardioPlan',b.dataset);
  case 'close':return (backFromProgram||closeDialog)();
  case 'program':{
   const rev=viewVersion;

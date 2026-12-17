@@ -1,3 +1,5 @@
+import {newId,activities,cardioMinutes,maxEntries} from './cardio.mjs';
+import {options} from './cardio-view.mjs';
 import {cues} from './quick-cues.mjs';
 import {exercises,groups,movements,recommend,variants,planAlternatives,
  replacePlannedMove,requiresPlanConfirmation,updatePreferences,availableLifts} from './engine.mjs';
@@ -16,6 +18,10 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
  let gearId=Object.hasOwn(gear,gearChoice)?gearChoice:state.gear||'body';
  let variation=state.variant||0,index=-1,preview,next,discard=false,confirming=false,committing=false,picker=null,staged=null;
  const drafts=new Map();
+ const cardio=structuredClone(state.cardioSchedule||{});
+ let cardioInput=false;
+ const cardioEdited=()=>JSON.stringify(cardio)!==JSON.stringify(state.cardioSchedule||{});
+ const logged=id=>state.cardioLog?.some(e=>e.id===id);
  const candidate=Object.hasOwn(movements,station)?movements[station]:null;
  const tag=()=>[selected,gearId,variation].join('/');
  const create=(v=variation)=>updatePreferences(state,day,{gear:gearId,focus:selected,variant:v});
@@ -58,6 +64,19 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
     ${showSwap?`<button type="button" class="pv-change" data-program-swap="${i}" aria-label="${t('替换','Replace ')+name(m.key)}">${t('换动作','Swap')} <b>${options.length}</b></button>`:''}
   </div>`;
  }
+ function dayCardio(date,paused){
+  const items=cardio[date]||[];
+  if(paused&&!items.length)return '';
+  return `<div class="pv-cardio">
+   ${items.map(item=>`<div><span>${copy(activities[item.key])} · ${minute(item.minutes)}</span>
+    ${logged(item.id)?t('已记录','Logged'):`<button type="button" data-ca-remove="${item.id}">${t('移除','Remove')}</button>`}</div>`).join('')}
+   ${paused||items.length>=maxEntries||cardioMinutes(items)>=1440?'':`<details><summary>＋ ${t('安排有氧','Plan cardio')}<span>${t('可选','Optional')}</span></summary>
+     <div class="pv-ca-fields"><select aria-label="${t('有氧项目','Activity')}">${options('treadmillrun',en)}</select>
+      <label><input type="number" inputmode="numeric" min="1" max="${Math.min(720,1440-cardioMinutes(items))}" step="1" value="${Math.min(30,1440-cardioMinutes(items))}" required>${t('分钟','min')}</label>
+      <button type="button" data-ca-add>${t('添加','Add')}</button></div>
+     <small>${t('点「添加」可继续安排其他项目。应用计划后一起保存。','Choose Add to schedule more activities. Apply the plan to save.')}</small></details>`}
+  </div>`;
+ }
  function routine(){
   const {day:date,plan}=current(),logged=plan.completed;
   const heading=logged?t('已完成训练','Session logged'):copy(kinds[plan.kind]);
@@ -68,16 +87,17 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
    plan.kind==='strength'?t('点名称看 3D 示范，点「换动作」自己挑。时长包含休息。','Tap a name for 3D. Swap any available move. Times include rest.'):
    t('按能轻松说话的节奏走，不舒服就停下。','Walk at a conversational pace and stop if uncomfortable.');
   return `<div class="pv-day-head"><h4>${displayDay()} · ${heading}</h4><span>${meta.filter(Boolean).join(' · ')}</span></div>
-   <p class="pv-note">${detail}</p><div class="pv-routine" aria-label="${date}">${plan.moves.map(movement).join('')}</div>`;
+   <p class="pv-note">${detail}</p>${dayCardio(date,plan.paused)}<div class="pv-routine" aria-label="${date}">${plan.moves.map(movement).join('')}</div>`;
  }
  function dateButtons(){
   return preview.days.map(({day:date,plan},i)=>{
    const caption=i?weekday.format(new Date(date)):t('今天','Today');
    const kind=plan.completed?t('已完成','Logged'):copy(kinds[plan.kind]);
-   const label=[caption,dateLabel.format(new Date(date)),kind,plan.mins?minute(plan.mins):''].filter(Boolean).join(' · ');
+   const extra=cardioMinutes(cardio[date]);
+   const label=[caption,dateLabel.format(new Date(date)),kind,plan.mins?minute(plan.mins):'',extra?t('有氧 ','Cardio ')+minute(extra):''].filter(Boolean).join(' · ');
    const short=plan.completed?'✓':({strength:t('力量','Lift'),walk:t('步行','Walk'),recovery:t('恢复','Rest'),pause:t('暂停','Off')})[plan.kind];
    return `<button type="button" data-program-day="${i}" aria-pressed="${i===index}" aria-label="${label}" aria-controls="pv-session" title="${label}" class="pv-${plan.kind}">
-     <small>${caption}</small><b>${Number(date.slice(-2))}</b><span aria-hidden="true">${short}</span></button>`;
+     <small>${caption}</small><b>${Number(date.slice(-2))}</b><span aria-hidden="true">${short}${extra?' +':''}</span></button>`;
   }).join('');
  }
  function combos(){
@@ -138,7 +158,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
  function drawDock(){
   const dock=find('.pv-dock');
   if(discard){
-   dock.innerHTML=`<p role="alert">${t('自选动作还没保存，放弃这次修改吗？','Discard your unsaved exercise choices?')}</p>
+   dock.innerHTML=`<p role="alert">${t('计划还没保存，放弃这次修改吗？','Discard unsaved changes to your plan?')}</p>
     <div class="pv-row"><button type="button" data-program-keep class="primary">${t('继续编辑','Keep editing')}</button>
      <button type="button" data-program-discard class="outline">${t('放弃修改','Discard')}</button></div>`;
    return;
@@ -149,7 +169,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
      <button type="button" data-program-confirm class="primary">${t('重置并应用','Reset and apply')}</button></div>`;
    return;
   }
-  const note=(drafts.has(tag())?t('已换动作，待应用','Changes pending'):t('预览中','Preview'))+' · '+copy(labels[selected])+' / '+copy(gear[gearId])+' / '+'ABC'[variation];
+  const note=(cardioEdited()||cardioInput?t('有氧已修改，待应用','Cardio changes pending'):drafts.has(tag())?t('已换动作，待应用','Changes pending'):t('预览中','Preview'))+' · '+copy(labels[selected])+' / '+copy(gear[gearId])+' / '+'ABC'[variation];
   dock.innerHTML=`<p>${note}</p><button type="button" data-program-apply class="primary">${t('应用这份计划','Apply this plan')}${arrow}</button>`;
  }
  function commit(){
@@ -160,7 +180,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
    committing=false;confirming=false;drawDock();
    if(panel.isConnected)panel.closest('dialog').querySelector('.error').textContent=t('未能应用计划，请重试。','Could not apply the plan. Please try again.');
   };
-  try{Promise.resolve(apply(next)).catch(failed)}catch{failed()}
+  try{Promise.resolve(apply(cardioEdited()?{...next,cardioSchedule:cardio}:next)).catch(failed)}catch{failed()}
  }
  let returnButton,originalScroll=0;
  function closePicker(){
@@ -213,6 +233,21 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
    }).join('')}</div></div>`;
   pickPanel.scrollTop=picker.offset;
  }
+ function captureCardio(){
+  const date=current().day,items=cardio[date]||[],input=find('.pv-cardio input');
+  if(!input||current().plan.paused||items.length>=maxEntries)return false;
+  if(!input.checkValidity()){
+   find('.pv-cardio details').open=true;
+   input.reportValidity();return false;
+  }
+  cardio[date]=[...items,{id:newId(),key:find('.pv-cardio select').value,minutes:Number(input.value)}];
+  cardioInput=false;return true;
+ }
+ panel.addEventListener('input',event=>{
+  if(event.target.closest('.pv-ca-fields')){
+   cardioInput=true;discard=false;confirming=false;drawDock();
+  }
+ });
  panel.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button||button.disabled||committing)return;
   const data=button.dataset;
@@ -237,6 +272,22 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
   if(data.programDiscard!==undefined&&discard)return close();
   if(data.programKeep!==undefined){discard=false;drawDock();find('[data-program-apply]').focus();return}
   if(discard){discard=false;drawDock()}
+  if(data.caAdd===undefined&&cardioInput&&data.programCancel===undefined){
+   if(!captureCardio())return;
+   find('.pv-week').innerHTML=dateButtons();
+   find('#pv-session').innerHTML=routine();drawDock();
+  }
+  if(data.caAdd!==undefined||data.caRemove){
+   const date=current().day,items=cardio[date]||[];
+   if(data.caRemove){
+    cardio[date]=items.filter(p=>logged(p.id)||p.id!==data.caRemove);
+    if(!cardio[date].length)delete cardio[date];
+   }else{
+    if(!captureCardio())return;
+   }
+   confirming=false;const top=scroll.scrollTop;redraw();scroll.scrollTop=top;
+   find('.pv-cardio summary')?.focus({preventScroll:true});return;
+  }
   if(data.addStation!==undefined){
    const target=stationTarget();if(!target?.slot)return;
    index=target.dateIndex;confirming=false;
@@ -257,7 +308,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
   }
   if(data.programDay!==undefined){
    index=Number(data.programDay);
-   for(const el of panel.querySelectorAll('[data-program-day]'))el.setAttribute('aria-pressed',String(el===button));
+   for(const el of panel.querySelectorAll('[data-program-day]'))el.setAttribute('aria-pressed',String(Number(el.dataset.programDay)===index));
    find('#pv-session').innerHTML=routine();confirming=false;drawDock();return;
   }
   if(data.programCancel!==undefined){confirming=false;drawDock();find('[data-program-apply]').focus();return}
@@ -270,7 +321,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
  redraw();
  return ()=>{
   if(picker){find('[data-pick-back]').click();return}
-  if(!drafts.size)return close();
+  if(!drafts.size&&!cardioInput&&!cardioEdited())return close();
   discard=true;confirming=false;drawDock();find('[data-program-keep]').focus();
  };
 }

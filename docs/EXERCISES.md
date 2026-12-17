@@ -7,7 +7,7 @@
 [Life Fitness 商用目录](https://www.lifefitness.com/en-us/catalog)、[Technogym 挂片系列](https://www.technogym.com/en-US/category/pure-strength/)、[Concept2 训练设备](https://www.concept2.com/products)和 [Rogue 地雷架](https://www.roguefitness.com/landmines)用于核对分区和结构。夹胸对比参考[双滑轮](https://shop.lifefitness.com/products/life-fitness-dual-adjustable-pulley)、[蝴蝶机](https://shop.lifefitness.com/products/axiom-series-pectoral-fly-rear-deltoid)与 [ACE 平板飞鸟](https://www.acefitness.org/resources/everyone/exercise-library/21/lying-chest-fly/)。逐项参考链接见 `dist/equipment-lessons.mjs`。图形、动作逻辑与教学文字均为站内实现。
 
 - 收录髋内收供按名称选择，主肌标注为大腿内收肌，不用作自动股四头肌训练。罗马椅背伸按髋伸动作列入臀部。雪橇按每一步计次，战绳按双臂同时起落一次计次。
-- 有氧器械只提供教学。同步播放用于对比活动轨迹，不能用作处方、推荐踏频或功率依据。设备型号不同，现场教学和机身说明优先。
+- 有氧器械支持加入周计划或手动记录，播放教学不会计入训练时长。跑步机教学为快走，跑步可独立记录。同步播放用于对比活动轨迹，不能用作处方、推荐踏频或功率依据。设备型号不同，现场教学和机身说明优先。
 
 ## 0.7 动作索引
 

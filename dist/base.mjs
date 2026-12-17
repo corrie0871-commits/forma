@@ -1,3 +1,4 @@
+import {trainingMinutes,cardioMinutes} from './cardio.mjs';
 // The planner is deterministic. No profile or history is sent to a model.
 export const goals=['提升力量与线条','建立规律运动习惯','改善体能与精神状态'];
 export const efforts=['轻松','刚刚好','有些吃力'];
@@ -20,6 +21,8 @@ export function resetDay(s,day){
  if(s.variant!==undefined)next.variant=s.variant;
  const schedule=upcomingMoves(s.moveSchedule,day);
  if(schedule)next.moveSchedule=schedule;
+ const cardio=upcomingMoves(s.cardioSchedule,day);
+ if(cardio)next.cardioSchedule=structuredClone(cardio);
  return next;
 }
 export function weekKind(s,day){
@@ -30,8 +33,8 @@ export function weekKind(s,day){
  return 'strength';
 }
 export function summary(rows,day){
- const period=rows.filter(r=>r.day<=day&&r.day>=dayAt(day,-6)),active=period.filter(r=>r.done.includes('move')),sleep=period.filter(r=>typeof r.sleep==='number');
- return {count:active.length,minutes:active.reduce((a,r)=>a+(r.sessionMinutes||0),0),mealDays:period.filter(r=>r.done.includes('meal')).length,
-  strength:active.filter(r=>r.workoutKind==='strength').length,sleep:sleep.length?(sleep.reduce((a,r)=>a+r.sleep,0)/sleep.length).toFixed(1):null,
+ const period=rows.filter(r=>r.day<=day&&r.day>=dayAt(day,-6)),active=period.filter(r=>r.done.includes('move')||r.cardioLog?.length),sleep=period.filter(r=>typeof r.sleep==='number');
+ return {count:active.length,minutes:active.reduce((a,r)=>a+trainingMinutes(r),0),cardio:active.reduce((a,r)=>a+cardioMinutes(r.cardioLog),0),cardioCount:active.reduce((a,r)=>a+(r.cardioLog?.length||0),0),mealDays:period.filter(r=>r.done.includes('meal')).length,
+  strength:active.filter(r=>r.done.includes('move')&&r.workoutKind==='strength').length,sleep:sleep.length?(sleep.reduce((a,r)=>a+r.sleep,0)/sleep.length).toFixed(1):null,
   points:rows.filter(r=>r.day<=day&&r.measured&&r.waist).sort((a,b)=>a.day.localeCompare(b.day)).slice(-8)};
 }
