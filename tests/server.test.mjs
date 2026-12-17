@@ -283,3 +283,55 @@ test('optional exercise choices and training focus round-trip, reject invalid ke
  assert.deepEqual((await client('export')).data.history,morning.history)
  assert.equal((await push(next,v+1)).status,409)
 })
+
+test('future strength choices survive sign-in and rollover, expire, and cannot overwrite completed work',async t=>{
+ const {fresh,buildPlan,recommend,planAlternatives,replacePlannedMove}=await import('../dist/engine.mjs')
+ let now=new Date('2028-02-28T10:10:00Z')
+ const {client,db}=await fixture(t,{now:()=>now})
+ const api=client(),account=registration('training_calendar')
+ const first=(await api('register','POST',account)).data
+ const day=first.day
+ const state={...fresh(),anchor:day,focus:'arms',variant:1,gear:'body',configured:true}
+ const future=recommend(state,day,[]).days[2]
+ const key=planAlternatives(future.plan,1)[0]
+ const draft=replacePlannedMove(state,day,[],future.day,1,key)
+ const valid=draft.moveSchedule[future.day]
+ const put=(state,version=0,when=day)=>api('state','PUT',{state,version,day:when})
+ for(const patch of [{variant:3},{variant:'0'},{variant:null},{variant:true},{gear:'machines'},
+  {moveSchedule:[]},{moveSchedule:'bad'},{moveSchedule:null},{moveSchedule:JSON.parse('{"__proto__":[]}')},
+  ...['2028-02-27','2028-02-29','2028-02-30','2028-03-06','invalid'].map(date=>({moveSchedule:{[date]:valid}})),
+  ...[null,{},[key,key,key],valid.slice(1),[...valid,'curl'],['warm',...valid.slice(1)],['curl',...valid.slice(1)],
+   ['chair',...valid.slice(1)],['__proto__',...valid.slice(1)]].map(value=>({moveSchedule:{[future.day]:value}}))]){
+  const result=await put({...draft,...patch})
+  assert.equal(result.status,400,JSON.stringify(patch))
+ }
+ assert.equal((await put(draft)).status,200)
+ const payload=db.prepare('SELECT payload FROM records').get().payload
+ assert.doesNotMatch(payload,/moveSchedule|variant|2028-03-01/)
+ await api('logout','POST')
+ assert.deepEqual((await api('login','POST',account)).data.state,draft)
+ now=new Date('2028-03-01T10:10:00Z')
+ const today=(await api('me')).data
+ assert.equal(today.day,future.day);assert.equal(today.state.variant,1)
+ assert.equal(buildPlan(today.state,today.day,today.history).moves[1].key,key)
+ const moveIds=buildPlan(today.state,today.day,today.history).moves.map(m=>m.key)
+ const underway={...today.state,moveIds,steps:3}
+ assert.equal((await put(underway,today.version,today.day)).status,200)
+ const modified=moveIds.slice();modified[1]=future.plan.moves[1].key
+ assert.equal((await put({...underway,moveIds:modified},today.version+1,today.day)).status,409)
+ const completed={...underway,done:['move'],steps:31,workoutKind:'strength',sessionMinutes:14,effort:'刚刚好'}
+ assert.equal((await put(completed,today.version+1,today.day)).status,200)
+ for(const change of [{done:[]},{sessionMinutes:27},{steps:0},{moveIds:modified},{workoutKind:'walk'}]){
+  assert.equal((await put({...completed,...change},today.version+2,today.day)).status,409)
+ }
+ const later={...completed,focus:'chest',variant:2,gear:'gym',water:4}
+ delete later.moveSchedule
+ assert.equal((await put(later,today.version+2,today.day)).status,200)
+ now=new Date('2028-03-02T10:10:00Z')
+ const after=(await api('me')).data
+ assert.equal(after.state.variant,2);assert.equal(after.state.gear,'gym')
+ assert.equal(after.state.moveIds,undefined);assert.equal(after.state.moveSchedule,undefined)
+ assert.deepEqual(after.history[0].moveIds,moveIds)
+ assert.equal(after.history[0].sessionMinutes,14)
+ assert.deepEqual(after.history.at(-1).moveSchedule,draft.moveSchedule)
+})

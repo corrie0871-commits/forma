@@ -1,20 +1,6 @@
-// Metres, Y up, +Z forward. Fixed length two-link IK keeps loaded hands,
-// supporting feet, chair and mat contacts independent of the viewing angle.
-export const add=(a,b,k=1)=>[a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]];
-export const sub=(a,b)=>add(a,b,-1),mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
-export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-export const len=a=>Math.hypot(...a),unit=a=>mul(a,1/(len(a)||1));
-const X=[1,0,0],Y=[0,1,0],Z=[0,0,1],down=[0,-1,0];
-const d=Math.PI/180,sin=a=>Math.sin(a*d),cos=a=>Math.cos(a*d);
-export const along=(a,b,f)=>add(a,sub(b,a),f);
-const clamp=a=>Math.min(1,Math.max(0,a)),ease=a=>.5-.5*Math.cos(Math.PI*clamp(a));
-export function ik(base,end,pole,A,B){
- const axis=unit(sub(end,base)),reach=Math.max(Math.abs(A-B)+.001,Math.min(A+B-.0001,len(sub(end,base))));
- const axis2=unit(add(pole,axis,-dot(pole,axis)));
- const along=(A*A-B*B+reach*reach)/(2*reach);
- return [add(add(base,axis,along),axis2,Math.sqrt(Math.max(0,A*A-along*along))),add(base,axis,reach)];
-}
+import {X,Y,Z,d,cos,sin,add,sub,mul,dot,cross,len,unit,along,clamp,ease,ik} from './kinematics.mjs';
+export {add,sub,mul,dot,cross,len,unit,along,ik} from './kinematics.mjs';
+import {gymKeys,gymPose,gymView,gymSides} from './gym-poses.mjs';
 const list=s=>new Set(s.split(' '));
 const floor=list('bridge loadedbridge heeldig heelglide kneeopen loopmarch deadbug floorpress squeezepress');
 const sitting=list('kneeextend seatcalf seatedload bandpress overhead shoulderpress selfcurl selfextend');
@@ -22,7 +8,7 @@ const calf=list('calf seatcalf bentcalf singlecalf loadedcalf seatedload');
 const leaning=list('hinge staggerhinge dumbbell bandhinge dumbrow reversefly bandrow triceps');
 const stepping=list('warm roll heel touch swing reach walk side march shift sway stepback knee pace cool release breathe ankle slow');
 const oneSide=list('split loopstep staggerhinge kneeextend stepup abduction kickback clam loopclam legcurl bandcurl singlecalf seatedload dumbrow bandraise selfcurl selfextend triceps heelglide kneeopen quadruped birddog deadbug suitcasemarch loopmarch');
-export const sideOnly=key=>oneSide.has(key);
+export const sideOnly=key=>oneSide.has(key)||gymSides.has(key);
 const viewGroups=[
  [155,'roll release row band externalrotation pronew proneelbow reversefly'],
  [130,'stepback abduction kickback legcurl bandcurl dumbrow triceps bandrow hinge bandhinge dumbbell staggerhinge calf bentcalf singlecalf loadedcalf seatcalf seatedload loopstep'],
@@ -33,6 +19,7 @@ const viewGroups=[
  [2,'clam loopclam']
 ];
 export function viewFor(key){
+ if(gymKeys.has(key))return gymView(key);
  const angle=viewGroups.find(([,s])=>list(s).has(key))?.[0]??35;
  const low=floor.has(key)||['clam','loopclam','kneepush','pronew','proneelbow','quadruped','birddog'].includes(key);
  return {angle,elevation:key.startsWith('prone')?53:key.endsWith('clam')?35:low?17:key==='externalrotation'?29:7,low};
@@ -44,6 +31,7 @@ export function duration(key){
 export function pose(key,phase,side=1){
  const v=clamp(phase),isStatic=key==='press'||key==='heeldig';
  const t=isStatic?ease(v/.23)*ease((1-v)/.23):ease((v-.045)/.415)*ease((.96-v)/.435);
+ if(gymKeys.has(key))return gymPose(key,v,t);
  const cycle=360*v,sw=sin(cycle),lift=Math.abs(sw);
  const on=k=>key===k,has=s=>s.split(' ').includes(key);
  let H=[0,.881,0],angle=0,roll=0,head=0,footX=.127,feetZ=0;

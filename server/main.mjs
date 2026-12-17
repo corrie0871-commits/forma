@@ -1,5 +1,7 @@
 import {events} from '../dist/metrics-labels.mjs';
 import {movements} from '../dist/movements.mjs';
+import {dayAt,eligibleLift,upcomingMoves,weekKind} from '../dist/base.mjs';
+import {sessionPosition,strengthGroups} from '../dist/programs.mjs';
 import http from 'node:http';
 import {setupOAuth} from './oauth.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -21,15 +23,52 @@ const movementIds=new Set([
 ]);
 const validMove=id=>id===''||(typeof id==='string'&&/^[a-z]{1,40}$/.test(id)&&movementIds.has(id));
 const enumFields={
- level:['new','regular'],gear:['body','band','dumbbell'],diet:['any','plant','vegetarian'],
+ level:['new','regular'],gear:['body','band','dumbbell','gym'],diet:['any','plant','vegetarian'],variant:[0,1,2],
  focus:['full','quads','glutes','hamstrings','calves','chest','back','shoulders','arms','core'],
  frequency:[2,3,4],ready:['good','low','pause'],workoutKind:['strength','walk','recovery']
 };
 const flags=['short','configured','measured','bodyOnly'];
-const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor',...Object.keys(enumFields),...flags,...dailyKeys]);
+const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor','moveSchedule',...Object.keys(enumFields),...flags,...dailyKeys]);
 const between=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
-export function validateState(s){
+function validateSchedule(s,day){
+ const schedule=s.moveSchedule;
+ const reject=()=>{throw fail(400,'预选动作与日期、部位或器械不匹配')};
+ if(!schedule||typeof schedule!=='object'||Array.isArray(schedule)||!s.anchor)reject();
+ const dates=Object.keys(schedule);
+ if(dates.length>7||dates.some(date=>!isDate(date)||date<s.anchor))reject();
+ const first=day||dates.slice().sort()[0];
+ for(const date of dates){
+  const keys=schedule[date];
+  if(date<first||date>dayAt(first,6)||weekKind(s,date)!=='strength'||!Array.isArray(keys)||
+   keys.length!==3||new Set(keys).size!==3)reject();
+  const groups=strengthGroups(s,sessionPosition(s,date));
+  for(const [i,key] of keys.entries()){
+   if(!validMove(key)||!Object.hasOwn(movements,key)||movements[key].group!==groups[i]||
+    !eligibleLift(movements[key],s.gear||'body',s.level||'new'))reject();
+  }
+ }
+}
+function protectLoggedWork(old,next,day){
+ const reject=()=>{throw fail(409,'请保留已完成的训练记录')};
+ if(old.done.includes('move')){
+  if(!next.done.includes('move'))reject();
+  for(const field of ['effort','sessionMinutes','workoutKind','steps','swaps','moveIds']){
+   if(JSON.stringify(old[field])!==JSON.stringify(next[field]))reject();
+  }
+ }
+ // A deliberate plan reset clears all steps. While continuing a session,
+ // an edit can only touch steps that have not already been performed.
+ if(old.steps&&next.steps){
+  if((old.steps&next.steps)!==old.steps)reject();
+  for(let i=0;i<5;i++)if(old.steps&(1<<i)){
+   if(old.moveIds?.[i]&&old.moveIds[i]!==next.moveIds?.[i])reject();
+  }
+ }
+ if((old.steps&&next.steps||old.done.includes('move'))&&next.moveSchedule?.[day]&&
+   JSON.stringify(old.moveSchedule?.[day])!==JSON.stringify(next.moveSchedule[day]))reject();
+}
+export function validateState(s,day){
  if(!s||typeof s!=='object'||Array.isArray(s))throw fail(400,'记录格式不正确');
  if(Object.keys(s).some(k=>!allowed.has(k)))throw fail(400,'包含不支持的字段');
  if(!Array.isArray(s.done)||s.done.length>3||new Set(s.done).size!==s.done.length||s.done.some(x=>!['move','meal','rest'].includes(x)))throw fail(400,'任务不正确');
@@ -44,6 +83,7 @@ export function validateState(s){
  if(s.moveIds!==undefined&&(!Array.isArray(s.moveIds)||s.moveIds.length!==5||![...s.moveIds].every(validMove)))throw fail(400,'动作选择不正确');
  for(const k of ['menu','meals'])if(s[k]!==undefined&&(!Array.isArray(s[k])||s[k].length!==3||s[k].some(v=>!between(v,k==='menu'?0:-1,100))))throw fail(400,'餐食记录不正确');
  if(s.anchor!==undefined&&!isDate(s.anchor))throw fail(400,'计划日期不正确');
+ if(s.moveSchedule!==undefined)validateSchedule(s,day);
  return JSON.parse(JSON.stringify(s));
 }
 const privacyVersion='privacy-v3';
@@ -84,6 +124,9 @@ export function createApp(options={}){
   const value=open(row.payload,id),day=today();
   if(row.day!==day){
    for(const key of dailyKeys)delete value[key];
+   const schedule=upcomingMoves(value.moveSchedule,day);
+   if(schedule)value.moveSchedule=schedule;
+   else delete value.moveSchedule;
    Object.assign(value,{done:[],water:0,adjusted:false});
    db.prepare('UPDATE records SET payload=?,day=?,version=version+1 WHERE user_id=?').run(seal(value,id),day,id);
    row.version++;
@@ -232,8 +275,9 @@ export function createApp(options={}){
    if(route==='/api/me'&&method==='GET'){json(res,200,{username:auth.username,identities:oauth.identities(id),csrf:auth.csrf,...getRecord(id),history:history(id),aiConsent:!!auth.ai_consent});return}
    if(route==='/api/logout'&&method==='POST'){db.prepare('DELETE FROM sessions WHERE id=?').run(auth.id);res.setHeader('Set-Cookie',cookie('',0));json(res,200,{ok:true});return}
    if(route==='/api/state'&&method==='PUT'){
-    const b=await body(req),value=validateState(b.state);if(!Number.isInteger(b.version)||b.version<0)throw fail(400,'缺少版本号');
+    const b=await body(req),value=validateState(b.state,isDate(b.day)?b.day:today());if(!Number.isInteger(b.version)||b.version<0)throw fail(400,'缺少版本号');
     const result=transaction(()=>{const old=getRecord(id);if(old.version!==b.version)throw fail(409,'记录已被其他页面更新，请刷新后重试');if(b.day!==old.day)throw fail(409,'日期已变化，请刷新后记录今天的行动');
+     protectLoggedWork(old.state,value,old.day);
      db.prepare('UPDATE records SET payload=?,version=version+1 WHERE user_id=?').run(seal(value,id),id);
      db.prepare('INSERT INTO daily VALUES(?,?,?) ON CONFLICT(user_id,day) DO UPDATE SET payload=excluded.payload').run(id,old.day,seal(value,id));audit(id,'state_updated',old.version+1);return {state:value,version:old.version+1,day:old.day}});
     json(res,200,result);return;

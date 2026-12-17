@@ -8,8 +8,11 @@ const has = (key, field, ...ids) => {
   for (const id of ids) assert.ok(anatomy[key][field].includes(id), key + ' missing ' + field + ' ' + id);
 };
 
-test('all guided exercises have an anatomy map, with no obsolete keys or duplicate highlights', () => {
+test('all guided exercises have a corresponding anatomy map and no obsolete keys', () => {
   sameKeys(anatomy, exercises);
+});
+
+test('every target and assisting highlight has a unique, known surface region per movement', () => {
   const referenced = new Set();
   for (const [key, map] of Object.entries(anatomy)) {
     assert.deepEqual(Object.keys(map).sort(), ['primary', 'secondary'], key);
@@ -107,4 +110,108 @@ test('warm-up, walking and cool-down maps describe body areas only and remain se
   has('roll','primary','trapsUpper');
   has('reach','primary','deltFront','serratus');
   has('knee','primary','hipFlexors');
+});
+
+test('gym leg presses use knee and hip extensors, unlike an isolated knee extension', () => {
+  for (const key of ['legpress','singlepress','hacksquat','smithsquat','dbsplit']) {
+    has(key, 'primary', 'quads', 'gluteMax');
+  }
+  assert.deepEqual(anatomy.legextension, anatomy.kneeextend);
+  has('dbsplit','secondary','gluteMed');
+  assert.ok(!anatomy.legextension.primary.includes('hamstrings'));
+});
+
+test('gym hip extension and hip abduction use distinct gluteal targets', () => {
+  for (const key of ['hipmachine','glutekick','cablekick','barhip']) {
+    assert.deepEqual(anatomy[key].primary,['gluteMax'],key);
+    has(key,'secondary','hamstrings');
+  }
+  assert.deepEqual(anatomy.hipout.primary,['gluteMed']);
+  has('kbsumo','primary','gluteMax','quads');
+  has('kbsumo','secondary','adductors');
+});
+
+test('gym hamstring curls flex the knee while hinges extend the hip', () => {
+  for (const key of ['seatedcurl','lyingcurl','standingcurl']) {
+    assert.deepEqual(anatomy[key].primary,['hamstrings'],key);
+    has(key,'secondary','gastroc');
+  }
+  for (const key of ['barrdl','cablepull','dbleg']) {
+    has(key,'primary','hamstrings','gluteMax');
+    has(key,'secondary','erectors');
+  }
+  has('dbleg','secondary','gluteMed');
+  assert.ok(!anatomy.dbleg.secondary.includes('forearms'), 'the loaded hand is opposite the highlighted leg');
+});
+
+test('gym calf targets follow knee position even when seated on a leg press', () => {
+  for (const key of ['calfpress','standingcalf','smithcalf','dbone','singlepresscalf']) {
+    has(key,'primary','gastroc','soleus');
+    assert.ok(!anatomy[key].primary.includes('quads'));
+  }
+  assert.deepEqual(anatomy.calfmachine, anatomy.seatcalf);
+  assert.notDeepEqual(anatomy.calfpress.primary, anatomy.calfmachine.primary);
+});
+
+test('gym pressing uses elbow extension, while the chest fly and reverse fly target opposite sides', () => {
+  for (const key of ['chestpress','inclinepress','dbbench','benchpress']) {
+    has(key,'primary','pecs');
+    has(key,'secondary','triceps','deltFront');
+  }
+  for (const key of ['pecdeck','cablefly']) {
+    assert.deepEqual(anatomy[key].primary,['pecs'],key);
+    assert.ok(!anatomy[key].secondary.includes('triceps'));
+  }
+  assert.deepEqual(anatomy.reversepec.primary,['deltRear']);
+});
+
+test('gym rows use scapular retraction and a straight-arm pulldown avoids highlighting biceps', () => {
+  for (const key of ['machinerow','cablerow','barrow']) {
+    has(key,'primary','lats','rhomboids');
+    has(key,'secondary','trapsMid','biceps');
+  }
+  has('barrow','secondary','erectors');
+  for (const key of ['pulldown','assistpull']) {
+    has(key,'primary','lats');
+    has(key,'secondary','biceps');
+  }
+  assert.deepEqual(anatomy.straightpull.primary,['lats']);
+  assert.ok(!anatomy.straightpull.secondary.includes('biceps'));
+});
+
+test('gym shoulder equipment preserves deltoid head specificity', () => {
+  for (const key of ['machinelateral','cablelateral']) {
+    assert.deepEqual(anatomy[key].primary, ['deltMid'], key);
+    has(key,'secondary','supraspinatus');
+  }
+  assert.deepEqual(anatomy.dbfront.primary,['deltFront']);
+  has('machineohp','primary','deltFront','deltMid');
+  has('machineohp','secondary','triceps');
+  has('reversepec','primary','deltRear');
+  has('facepull','primary','deltRear','trapsMid');
+  has('facepull','secondary','externalRotators');
+});
+
+test('gym arm equipment maintains the distinction between elbow flexion and extension', () => {
+  for (const key of ['preachercurl','cablecurl','barcurl','dbconcentration']) {
+    has(key,'primary','biceps','brachialis');
+    assert.ok(!anatomy[key].primary.includes('triceps'));
+  }
+  for (const key of ['tricepmachine','ropepush']) {
+    assert.deepEqual(anatomy[key].primary,['triceps'],key);
+  }
+  assert.ok(!anatomy.ropepush.secondary.includes('pecs'));
+});
+
+test('gym core highlights distinguish flexion, anti-rotation, thigh lift and side bend', () => {
+  for (const key of ['abmachine','cablecrunch','ballcrunch']) {
+    assert.deepEqual(anatomy[key].primary,['abs'],key);
+    has(key,'secondary','obliques');
+  }
+  has('pallof','primary','obliques','deepCore');
+  assert.ok(!anatomy.pallof.primary.includes('pecs'));
+  has('chairraise','primary','hipFlexors','abs');
+  assert.deepEqual(anatomy.dbside.primary,['obliques']);
+  has('dbside','secondary','erectors');
+  assert.ok(!anatomy.dbside.secondary.includes('forearms'), 'the loaded hand is opposite the highlighted trunk side');
 });

@@ -286,7 +286,7 @@ for(const width of [320,390,1440])test('Library and meal planner · '+width+'px'
  const visibleMeals=()=>$('.recipe-title h2').allTextContents();
  await page.goto(origin+'/?lang='+(en?'en':'zh')+'#workout');
  await tap('library');await layout();
- assert.equal(await $('#results button').count(),62);
+ assert.equal(await $('#results button').count(),116);
  await $('[data-filter=group]').selectOption('glutes');
  await $('[data-filter=gear]').selectOption('body');
  await $('[data-filter=level]').selectOption('new');
@@ -299,17 +299,18 @@ for(const width of [320,390,1440])test('Library and meal planner · '+width+'px'
  await tap('shelfBack');assert.equal(await $('[data-filter=group]').inputValue(),'glutes');
  await tap('lift-bridge');await tap('useMove-bridge-1');
  await page.reload();await row.waitFor();
- assert.match(await row.innerText(),/仰卧臀桥|Glute bridge/);
+ assert.match(await row.innerText(),/臀桥|Glute bridge/);
  await row.click();await layout();
  assert.ok((await row.boundingBox()).width>155);
  assert.ok((await $('.move details[open] .technique').boundingBox()).width>250);
  await tap('pick-1');
  assert.equal(await $('[data-filter=gear]').inputValue(),'mine');await tap('close');
  const variants=new Set();
- for(let k=0;k<4;k++){variants.add(await row.innerText());await tap('swap-1')}
+ for(let k=0;k<4;k++){variants.add(await row.innerText());if(k)await row.click();await tap('swap-1')}
  assert.equal(variants.size,4);
  await tap('profile');await $('#prefs label:has(input[name=focus][value=core])').click();
  await $('#prefs button[type=submit]').click();
+ await $('#prefs[data-pending] button[type=submit]').click();
  assert.match(await $('.moves').innerText(),/核心|Core/);
  await tap('begin');await tap('next-0');await $('#modal details summary').click();await layout();
  assert.match(await $('#modal').innerText(),/简化|Easier/);
@@ -411,7 +412,7 @@ for(const width of [320,390,1280])test('3D player, weekly plan and ingredient de
  assert.deepEqual(errors,[]);
 });
 
-test('all 81 default camera views render motion and visible target pixels on a phone',async t=>{
+test('all 135 default camera views render motion and visible target pixels on a phone',async t=>{
  const {browser,origin}=await fixture(t);
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const errors=[];
@@ -445,7 +446,96 @@ test('all 81 default camera views render motion and visible target pixels on a p
   }
   return out;
  });
- assert.equal(checks.length,81);
+ assert.equal(checks.length,135);
  assert.deepEqual(checks.filter(c=>c.frames<2||c.red<5),[]);
  assert.deepEqual(errors,[]);
+});
+
+for(const [width,lang] of [[320,'en'],[390,'zh'],[1280,'zh']])test('Equipment, all focus variants, guided swaps and saved previews · '+width,async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width,height:width===320?640:844},reducedMotion:'reduce',isMobile:width<600,hasTouch:width<600});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(7000);
+ const $=q=>page.locator(q).first(),click=q=>$(q).click();
+ const fit=async()=>assert.ok(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open],.pv-pick,.pv-scroll,.pv-list,.pv-panel,.pv-study,.pv-options')].every(el=>el.scrollWidth<=el.clientWidth+1)));
+ const prefs=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1'))?.state);
+ await page.goto(origin+'/?program=shoulders&gear=gym&lang='+lang+'#workout');
+ await $('[data-program-gear=gym][aria-pressed=true]').waitFor();
+ assert.equal(await prefs(),undefined);
+ for(const key of ['full','quads','glutes','hamstrings','calves','back','chest','arms','core','shoulders']){
+  await click('[data-program-focus='+key+']');
+  const combos=await page.locator('[data-program-variant]>span').allInnerTexts();
+  assert.equal(new Set(combos).size,3,key);
+  assert.match(await $('[data-program-browse]').innerText(),key==='full'?/116/:/1[23]/);
+  await fit();
+ }
+ await click('[data-program-variant="1"]');await click('[data-program-browse]');
+ assert.equal(await page.locator('.pv-study-link').count(),13);
+ await click('[data-pick-filter=gym]');
+ assert.equal(await page.locator('.pv-study-link').count(),5);
+ await click('[data-pick-demo=machinelateral]');
+ await $('.pv-study canvas[data-ready=true]').waitFor();
+ assert.ok(await $('.pv-study [data-region=deltMid]').isVisible());await fit();
+ await page.keyboard.press('Escape');await $('[data-pick-back]').waitFor();
+ await click('dialog .close');await click('[data-program-swap="1"]');
+ await click('[data-pick-demo=machinelateral]');await click('[data-pick-use="1"]');
+ await $('[data-block="1"] [data-lift-thumb=machinelateral]').waitFor();await fit();
+ await click('dialog .close');await click('[data-program-keep]');
+ assert.equal(await prefs(),undefined);
+ await click('[data-program-day="2"]');await click('[data-program-swap="1"]');
+ const later=await $('[data-pick-use]').getAttribute('data-choice');
+ await click('[data-pick-use]');await click('[data-program-apply]');
+ await $('.focus-lifts [data-lift-thumb=machinelateral]').waitFor();
+ const saved=await prefs();
+ assert.equal(saved.gear,'gym');assert.equal(saved.variant,1);
+ assert.equal(saved.moveIds[1],'machinelateral');
+ assert.equal(Object.values(saved.moveSchedule)[0][0],later);
+ await page.reload();await $('.focus-lifts [data-lift-thumb=machinelateral]').waitFor();
+ await click('[data-do=program]');await click('[data-program-day="2"]');
+ assert.equal(await $('[data-block="1"] .lift-thumb').getAttribute('data-lift-thumb'),later);
+ await click('#modal .close');await click('[data-do=library]');
+ await $('[data-filter=gear]').selectOption('cable');await fit();
+ assert.ok(await page.locator('.lift-entry').count()>5);
+ await $('[data-filter=gear]').selectOption('all');await $('#library-q').fill('倒蹬机');
+ await $('[data-do=lift-legpress] .lift-hint').waitFor();
+ await click('#modal .close');await page.goto(origin+'/');
+ await click('[data-do=duration-35]');await click('[data-do=generate]');await click('[data-do=durationOK]');
+ await $('.focus-lifts').waitFor();assert.deepEqual((await prefs()).moveIds,saved.moveIds);
+ assert.deepEqual(errors,[]);
+});
+
+test('a rest day opens on the next editable session and a dated guest selection imports without yesterday’s logs',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
+ page.setDefaultTimeout(6000);
+ const $=q=>page.locator(q).first(),click=q=>$(q).click();
+ await page.goto(origin+'/#workout');await $('.move').waitFor();
+ const expected=await page.evaluate(async()=>{
+  const {today,dayAt,fresh,recommend,planAlternatives,replacePlannedMove}=await import('/engine.mjs');
+  const day=dayAt(today(),-1),s={...fresh(),focus:'back',gear:'gym',anchor:day,configured:true};
+  const next=recommend(s,day).days[2];
+  const key=planAlternatives(next.plan,1)[0],state=replacePlannedMove(s,day,[],next.day,1,key);
+  Object.assign(state,{done:['move'],steps:31,sleep:7.2,water:3,waist:65});
+  localStorage.setItem('forma-local-v1',JSON.stringify({state,day,rows:[{...state,day}]}));
+  return state.moveSchedule;
+ });
+ await page.reload();await click('[data-do=program]');
+ await $('[data-program-day="1"][aria-pressed=true]').waitFor();await $('[data-program-swap="1"]').waitFor();
+ await click('#modal .close');await click('header [data-do=account]');await click('[data-do=register]');
+ await $('#auth [name=username]').fill('qa_guest');await $('#auth [name=password]').fill('local-demo-guest-1234');
+ await $('#auth [name=consent]').check();await click('#auth button[type=submit]');
+ await click('#modal [data-do=import]');await click('[data-do=importNow]');
+ await $('#modal').waitFor({state:'hidden'});
+ const {state}=await (await page.request.get(origin+'/api/me')).json();
+ assert.deepEqual(state.moveSchedule,expected);assert.deepEqual(state.done,[]);assert.equal(state.water,0);
+ assert.equal(state.waist,undefined);assert.equal(state.sleep,undefined);assert.equal(state.steps,undefined);
+});
+
+test('a storage error never shows a successful save',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({reducedMotion:'reduce'});page.setDefaultTimeout(6000);
+ await page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw Error('Storage blocked')}});
+ await page.goto(origin+'/?lang=zh&program=chest&gear=gym#workout');
+ await page.locator('[data-program-apply]').click();await page.locator('#modal').waitFor({state:'hidden'});
+ assert.match(await page.locator('#notice').textContent(),/未允许存储/);
+ assert.match(await page.locator('[data-sync]').textContent(),/临时模式/);
 });

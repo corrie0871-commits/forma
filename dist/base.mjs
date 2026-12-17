@@ -4,9 +4,23 @@ export const efforts=['轻松','刚刚好','有些吃力'];
 export const dayAt=(day,n)=>new Date(Date.parse(day)+n*86400000).toISOString().slice(0,10);
 export const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 export const fresh=()=>({done:[],water:0,goal:goals[0],minutes:'15',adjusted:false,meal:0,level:'new',gear:'body',diet:'any',frequency:3,focus:'full'});
-export function resetDay(s){
+export function eligibleLift(m,gear,level){
+ return !!m&&(m.gear==='body'||m.gear===gear||gear==='gym'&&m.gear==='dumbbell')&&
+  (level==='regular'||m.level==='new');
+}
+export function upcomingMoves(schedule,day){
+ if(!schedule)return;
+ const last=day?dayAt(day,6):null;
+ const entries=Object.entries(schedule).filter(([date])=>!day||date>=day&&date<=last);
+ if(entries.length)return Object.fromEntries(entries.map(([date,moves])=>[date,[...moves]]));
+}
+export function resetDay(s,day){
  const {goal,minutes,meal,waist,level,gear,diet,frequency,focus,anchor,configured}=s;
- return {...fresh(),goal,minutes,meal,waist,level,gear,diet,frequency,focus:focus||"full",anchor,configured};
+ const next={...fresh(),goal,minutes,meal,waist,level,gear,diet,frequency,focus:focus||'full',anchor,configured};
+ if(s.variant!==undefined)next.variant=s.variant;
+ const schedule=upcomingMoves(s.moveSchedule,day);
+ if(schedule)next.moveSchedule=schedule;
+ return next;
 }
 export function weekKind(s,day){
  const offset=Math.max(0,Math.floor((Date.parse(day)-Date.parse(s.anchor||day))/86400000))%7;

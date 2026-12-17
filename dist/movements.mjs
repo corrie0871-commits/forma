@@ -1,3 +1,4 @@
+import {gymMovements} from './gym-library.mjs';
 // Original bilingual coaching cues for general adult strength sessions.
 // With side=true the count is per working side. Holds include a full release between reps.
 export const groups = {
@@ -14,7 +15,8 @@ export const groups = {
 
 export const movements = {
   chair: {
-    name: ["椅子坐站","Chair sit-to-stand"], group: "quads",
+    name: ["坐姿起立","Chair sit-to-stand"], group: "quads",
+    aliases: ["椅子坐站", "坐椅起立", "坐站训练", "椅子深蹲", "椅子起立", "坐下站起"],
     muscles: ["股四头肌、臀大肌","Quadriceps and gluteus maximus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -27,6 +29,7 @@ export const movements = {
   },
   squat: {
     name: ["徒手浅蹲","Shallow squat"], group: "quads",
+    aliases: ["徒手浅蹲", "徒手深蹲", "浅蹲", "半蹲", "徒手半蹲"],
     muscles: ["股四头肌、臀大肌","Quadriceps and gluteus maximus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -38,7 +41,8 @@ export const movements = {
     easier: ["双手扶住牢固台面，只做轻微屈膝。","Hold a fixed counter with both hands and start with a slight knee bend."],
   },
   kneeextend: {
-    name: ["坐姿伸膝","Seated knee extension"], group: "quads",
+    name: ["坐姿伸小腿","Seated knee extension"], group: "quads",
+    aliases: ["坐姿伸膝", "坐姿抬小腿", "坐姿踢腿"],
     muscles: ["股四头肌","Quadriceps"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -50,19 +54,21 @@ export const movements = {
     easier: ["只伸到一半，先练习缓慢放下。","Straighten the knee halfway and focus on a slow descent."],
   },
   split: {
-    name: ["扶墙分腿蹲","Supported split squat"], group: "quads",
+    name: ["扶物分腿蹲","Supported split squat"], group: "quads",
+    aliases: ["扶墙分腿蹲", "原地弓步蹲", "扶墙箭步蹲", "静态弓步蹲"],
     muscles: ["股四头肌、臀大肌和臀中肌","Quadriceps, gluteus maximus and gluteus medius"],
     gear: "body", level: "regular", side: true,
     steps: [
       ["侧身扶稳台面，双脚一前一后站开，左右仍有髋宽，后脚跟抬起。","Stand beside a fixed counter for support. Stagger your feet on hip-width tracks and lift the back heel."],
-      ["吸气，双膝一起弯曲，后膝朝地面下降，前脚掌全部踩实。","Inhale and bend both knees, lowering the back knee toward the floor with the front foot flat."],
+      ["吸气，双膝一起弯曲，后膝朝地面下降，前脚整个脚掌踩实。","Inhale and bend both knees, lowering the back knee toward the floor with the front foot flat."],
       ["呼气，用前脚推地回到原高度。做完一边后交换前后脚。","Exhale and push through the front foot to rise. Complete one side, then switch your stance."],
     ],
     avoid: ["双脚不要踩在一条直线上。若左右晃，先加宽站距。","Avoid a tightrope stance. Widen your feet sideways if you wobble."],
     easier: ["缩小下蹲幅度，双手扶固定台面。","Use a shallow dip and support yourself with both hands on a fixed counter."],
   },
   stepup: {
-    name: ["低台阶踏上","Low step-up"], group: "quads",
+    name: ["低台阶上步","Low step-up"], group: "quads",
+    aliases: ["低台阶踏上", "上台阶", "登阶", "台阶踏步"],
     muscles: ["股四头肌、臀大肌","Quadriceps and gluteus maximus"],
     gear: "body", level: "regular", side: true,
     steps: [
@@ -74,7 +80,8 @@ export const movements = {
     easier: ["没有合适的低阶和扶手时，改做椅子坐站。","If a low step with a rail is unavailable, choose a chair sit-to-stand."],
   },
   goblet: {
-    name: ["哑铃杯式深蹲","Dumbbell goblet squat"], group: "quads",
+    name: ["哑铃高脚杯深蹲","Dumbbell goblet squat"], group: "quads",
+    aliases: ["哑铃杯式深蹲", "高脚杯蹲", "抱铃深蹲"],
     muscles: ["股四头肌、臀大肌和大收肌","Quadriceps, gluteus maximus and adductor magnus"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -86,7 +93,8 @@ export const movements = {
     easier: ["先放下哑铃，练习徒手浅蹲。","Set the dumbbell down and rehearse a shallow bodyweight squat."],
   },
   loopsquat: {
-    name: ["环带蹲","Mini-band squat"], group: "quads",
+    name: ["弹力带深蹲","Mini-band squat"], group: "quads",
+    aliases: ["环带蹲", "弹力圈深蹲", "阻力带深蹲"],
     muscles: ["股四头肌、臀大肌和臀中肌","Quadriceps, gluteus maximus and gluteus medius"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -98,7 +106,8 @@ export const movements = {
     easier: ["取下环带，面对固定台面扶稳做浅蹲。","Remove the loop and hold a fixed counter for a shallow squat."],
   },
   bridge: {
-    name: ["仰卧臀桥","Glute bridge"], group: "glutes",
+    name: ["臀桥","Glute bridge"], group: "glutes",
+    aliases: ["仰卧臀桥", "仰卧抬臀", "桥式"],
     muscles: ["臀大肌、腘绳肌","Gluteus maximus and hamstrings"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -110,7 +119,8 @@ export const movements = {
     easier: ["先只抬离地面几厘米，保持两侧髋部一样高。","Lift only a few centimetres and keep both hips level."],
   },
   abduction: {
-    name: ["扶墙侧抬腿","Standing hip abduction"], group: "glutes",
+    name: ["扶物侧抬腿","Standing hip abduction"], group: "glutes",
+    aliases: ["扶墙侧抬腿", "站姿侧抬腿", "站姿髋外展"],
     muscles: ["臀中肌、臀小肌","Gluteus medius and minimus"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -122,7 +132,8 @@ export const movements = {
     easier: ["让脚尖沿地面向外轻点，再收回。","Slide the toes out to a light side tap and return."],
   },
   kickback: {
-    name: ["扶墙直腿后伸","Standing hip extension"], group: "glutes",
+    name: ["扶物后抬腿","Standing hip extension"], group: "glutes",
+    aliases: ["扶墙直腿后伸", "站姿后抬腿", "站姿髋后伸", "直腿后踢"],
     muscles: ["臀大肌、腘绳肌","Gluteus maximus and hamstrings"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -135,6 +146,7 @@ export const movements = {
   },
   clam: {
     name: ["侧卧蚌式开合","Side-lying clamshell"], group: "glutes",
+    aliases: ["侧卧蚌式开合", "蚌式", "侧卧开膝", "蚌壳式"],
     muscles: ["臀中肌、臀大肌和髋外旋肌群","Gluteus medius, gluteus maximus and deep hip rotators"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -147,6 +159,7 @@ export const movements = {
   },
   loadedbridge: {
     name: ["哑铃臀桥","Dumbbell glute bridge"], group: "glutes",
+    aliases: ["哑铃臀桥", "负重臀桥", "负重抬臀"],
     muscles: ["臀大肌、腘绳肌","Gluteus maximus and hamstrings"],
     gear: "dumbbell", level: "regular", side: false,
     steps: [
@@ -158,7 +171,8 @@ export const movements = {
     easier: ["去掉哑铃做徒手臀桥，先掌握不挺腰的高度。","Use an unweighted bridge and find a height that keeps the lower back neutral."],
   },
   loopstep: {
-    name: ["环带侧向迈步","Lateral band walk"], group: "glutes",
+    name: ["弹力带侧走","Lateral band walk"], group: "glutes",
+    aliases: ["环带侧向迈步", "弹力带横向走", "弹力圈侧步", "螃蟹走"],
     muscles: ["臀中肌、臀小肌和臀大肌","Gluteus medius, minimus and maximus"],
     gear: "band", level: "new", side: true,
     steps: [
@@ -170,7 +184,8 @@ export const movements = {
     easier: ["摘下环带，扶固定台面小步侧移。","Remove the loop and sidestep along a fixed counter for support."],
   },
   loopclam: {
-    name: ["环带蚌式开合","Banded clamshell"], group: "glutes",
+    name: ["弹力带蚌式开合","Banded clamshell"], group: "glutes",
+    aliases: ["环带蚌式开合", "弹力带侧卧开膝", "弹力带蚌式"],
     muscles: ["臀中肌、臀大肌和髋外旋肌群","Gluteus medius, gluteus maximus and deep hip rotators"],
     gear: "band", level: "new", side: true,
     steps: [
@@ -182,7 +197,8 @@ export const movements = {
     easier: ["换轻阻力环带，或去掉环带做普通蚌式。","Choose a lighter loop or practise the unbanded clamshell."],
   },
   hinge: {
-    name: ["徒手髋铰链","Bodyweight hip hinge"], group: "hamstrings",
+    name: ["徒手俯身挺髋","Bodyweight hip hinge"], group: "hamstrings",
+    aliases: ["徒手髋铰链", "徒手早安式", "早安式体前屈", "徒手硬拉", "屈髋练习"],
     muscles: ["腘绳肌、臀大肌","Hamstrings and gluteus maximus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -194,7 +210,8 @@ export const movements = {
     easier: ["背对墙站近一些，用臀部轻触身后的墙。","Stand a short distance in front of a wall and practise tapping it with your hips."],
   },
   legcurl: {
-    name: ["站姿屈膝勾腿","Standing hamstring curl"], group: "hamstrings",
+    name: ["站姿后勾腿","Standing hamstring curl"], group: "hamstrings",
+    aliases: ["站姿屈膝勾腿", "站姿腿弯举", "站姿屈膝"],
     muscles: ["腘绳肌，包括股二头肌、半腱肌和半膜肌","Hamstrings, including biceps femoris, semitendinosus and semimembranosus"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -206,7 +223,8 @@ export const movements = {
     easier: ["脚跟只抬到小腿后方，不追求碰到臀部。","Lift the heel a little way behind you without trying to reach your seat."],
   },
   heeldig: {
-    name: ["仰卧脚跟下压","Supine heel dig"], group: "hamstrings",
+    name: ["仰卧脚跟压地","Supine heel dig"], group: "hamstrings",
+    aliases: ["仰卧脚跟下压", "仰卧脚跟蹬地", "脚跟下压"],
     muscles: ["腘绳肌、臀大肌","Hamstrings and gluteus maximus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -218,7 +236,8 @@ export const movements = {
     easier: ["脚跟向臀部靠近一点，每次轻压一秒就放松。","Move your heels a little closer and release each gentle press after one second."],
   },
   staggerhinge: {
-    name: ["前后脚髋铰链","Kickstand hip hinge"], group: "hamstrings",
+    name: ["前后脚俯身挺髋","Kickstand hip hinge"], group: "hamstrings",
+    aliases: ["前后脚髋铰链", "前后站姿硬拉", "支撑式硬拉", "错步屈髋"],
     muscles: ["前腿腘绳肌、臀大肌","Hamstrings and gluteus maximus of the front leg"],
     gear: "body", level: "regular", side: true,
     steps: [
@@ -230,7 +249,8 @@ export const movements = {
     easier: ["双脚并排落地，先做双腿髋铰链。","Place the feet side by side and use a two-leg hinge."],
   },
   dumbbell: {
-    name: ["轻哑铃髋铰链","Light dumbbell hinge"], group: "hamstrings",
+    name: ["哑铃罗马尼亚硬拉","Light dumbbell hinge"], group: "hamstrings",
+    aliases: ["轻哑铃髋铰链", "哑铃硬拉", "哑铃屈髋", "哑铃 RDL", "Dumbbell Romanian deadlift"],
     muscles: ["腘绳肌、臀大肌和竖脊肌","Hamstrings, gluteus maximus and spinal erectors"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -242,7 +262,8 @@ export const movements = {
     easier: ["先放下哑铃，双手扶髋练习后推。","Put the weights down and guide your hips backward with your hands."],
   },
   bandhinge: {
-    name: ["弹力带髋铰链","Band Romanian deadlift"], group: "hamstrings",
+    name: ["弹力带罗马尼亚硬拉","Band Romanian deadlift"], group: "hamstrings",
+    aliases: ["弹力带髋铰链", "弹力带硬拉", "弹力带屈髋", "弹力带 RDL"],
     muscles: ["腘绳肌、臀大肌","Hamstrings and gluteus maximus"],
     gear: "band", level: "regular", side: false,
     steps: [
@@ -254,7 +275,8 @@ export const movements = {
     easier: ["加长双手与脚之间的带子，或改做徒手髋铰链。","Allow more band length between hands and feet, or switch to a bodyweight hinge."],
   },
   bandcurl: {
-    name: ["站姿环带屈膝","Standing band leg curl"], group: "hamstrings",
+    name: ["弹力带站姿后勾腿","Standing band leg curl"], group: "hamstrings",
+    aliases: ["站姿环带屈膝", "弹力带腿弯举", "站姿弹力带屈膝"],
     muscles: ["腘绳肌，尤其是股二头肌与半腱肌","Hamstrings, especially biceps femoris and semitendinosus"],
     gear: "band", level: "regular", side: true,
     steps: [
@@ -266,7 +288,8 @@ export const movements = {
     easier: ["去掉环带，双手扶稳做站姿勾腿。","Remove the loop and practise a standing curl with both hands supported."],
   },
   calf: {
-    name: ["站姿提踵","Standing calf raise"], group: "calves",
+    name: ["站姿提踵（踮脚）","Standing calf raise"], group: "calves",
+    aliases: ["站姿提踵", "双脚踮脚尖", "踮起脚跟", "站姿抬脚跟"],
     muscles: ["腓肠肌、比目鱼肌","Gastrocnemius and soleus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -278,7 +301,8 @@ export const movements = {
     easier: ["减少抬起高度，或坐稳后做提踵。","Use less height or try seated heel raises."],
   },
   seatcalf: {
-    name: ["坐姿提踵","Seated heel raise"], group: "calves",
+    name: ["坐姿提踵（踮脚）","Seated heel raise"], group: "calves",
+    aliases: ["坐姿提踵", "坐姿抬脚跟", "坐姿踮脚尖"],
     muscles: ["比目鱼肌为主，腓肠肌辅助","Soleus with assistance from gastrocnemius"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -290,7 +314,8 @@ export const movements = {
     easier: ["一次只抬一小段，双手轻放大腿，不额外下压。","Start with a small lift and rest your hands lightly on your thighs."],
   },
   bentcalf: {
-    name: ["屈膝站姿提踵","Bent-knee calf raise"], group: "calves",
+    name: ["屈膝提踵","Bent-knee calf raise"], group: "calves",
+    aliases: ["屈膝站姿提踵", "屈膝踮脚", "屈膝抬脚跟"],
     muscles: ["比目鱼肌、腓肠肌","Soleus and gastrocnemius"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -302,7 +327,8 @@ export const movements = {
     easier: ["改为坐姿，保持屈膝并抬起双脚跟。","Sit down and raise both heels with knees bent."],
   },
   singlecalf: {
-    name: ["扶墙单腿提踵","Supported single-leg calf raise"], group: "calves",
+    name: ["扶物单腿提踵","Supported single-leg calf raise"], group: "calves",
+    aliases: ["扶墙单腿提踵", "单脚踮脚", "单腿抬脚跟"],
     muscles: ["腓肠肌、比目鱼肌和踝周稳定肌","Gastrocnemius, soleus and ankle stabilizers"],
     gear: "body", level: "regular", side: true,
     steps: [
@@ -315,6 +341,7 @@ export const movements = {
   },
   loadedcalf: {
     name: ["哑铃站姿提踵","Dumbbell standing calf raise"], group: "calves",
+    aliases: ["哑铃站姿提踵", "负重踮脚", "哑铃踮脚"],
     muscles: ["腓肠肌、比目鱼肌","Gastrocnemius and soleus"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -326,7 +353,8 @@ export const movements = {
     easier: ["放下哑铃，双手扶稳后做双侧提踵。","Set the weight down and support both hands for a two-foot calf raise."],
   },
   seatedload: {
-    name: ["单侧哑铃坐姿提踵","Single-leg seated dumbbell calf raise"], group: "calves",
+    name: ["坐姿单腿哑铃提踵","Single-leg seated dumbbell calf raise"], group: "calves",
+    aliases: ["单侧哑铃坐姿提踵", "哑铃坐姿提踵", "负重坐姿踮脚"],
     muscles: ["比目鱼肌为主，腓肠肌辅助","Soleus with assistance from gastrocnemius"],
     gear: "dumbbell", level: "new", side: true,
     steps: [
@@ -334,11 +362,12 @@ export const movements = {
       ["呼气，负重侧前脚掌压地，提起脚跟，另一脚平放。","Exhale and raise the heel on the loaded side, pressing through the forefoot while the other foot stays flat."],
       ["吸气缓缓落下脚跟。先放稳双脚，再把哑铃移到另一侧。","Inhale and lower the heel slowly. Ground both feet before moving the weight to the other side."],
     ],
-    avoid: ["哑铃不要压在髌骨上或自己滚动，全程双手扶稳。","Keep the dumbbell off the kneecap and secure it with both hands to prevent rolling."],
+    avoid: ["哑铃不要压在膝盖骨上或自己滚动，全程双手扶稳。","Keep the dumbbell off the kneecap and secure it with both hands to prevent rolling."],
     easier: ["去掉哑铃，坐姿双脚同时提踵。","Remove the weight and lift both heels together while seated."],
   },
   push: {
-    name: ["墙面俯卧撑","Wall push-up"], group: "chest",
+    name: ["靠墙俯卧撑","Wall push-up"], group: "chest",
+    aliases: ["墙面俯卧撑", "墙上俯卧撑", "墙壁俯卧撑", "推墙"],
     muscles: ["胸大肌、肱三头肌和三角肌前束","Pectoralis major, triceps and anterior deltoids"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -350,7 +379,8 @@ export const movements = {
     easier: ["双脚向墙走近一点，减少前倾幅度。","Step closer to the wall to reduce the lean."],
   },
   press: {
-    name: ["站姿合掌推压","Standing palm press"], group: "chest",
+    name: ["胸前双掌对推","Standing palm press"], group: "chest",
+    aliases: ["站姿合掌推压", "合掌夹胸", "站姿夹胸"],
     muscles: ["胸大肌、三角肌前束","Pectoralis major and anterior deltoids"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -362,7 +392,8 @@ export const movements = {
     easier: ["坐稳后轻推一秒，随即放松。","Sit securely, press lightly for one second and release."],
   },
   incline: {
-    name: ["高台俯卧撑","High incline push-up"], group: "chest",
+    name: ["上斜俯卧撑","High incline push-up"], group: "chest",
+    aliases: ["高台俯卧撑", "高位俯卧撑", "桌边俯卧撑"],
     muscles: ["胸大肌、肱三头肌和三角肌前束","Pectoralis major, triceps and anterior deltoids"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -375,6 +406,7 @@ export const movements = {
   },
   kneepush: {
     name: ["跪姿俯卧撑","Knee push-up"], group: "chest",
+    aliases: ["跪姿俯卧撑", "屈膝俯卧撑", "膝盖支撑俯卧撑"],
     muscles: ["胸大肌、肱三头肌和三角肌前束","Pectoralis major, triceps and anterior deltoids"],
     gear: "body", level: "regular", side: false,
     steps: [
@@ -387,6 +419,7 @@ export const movements = {
   },
   floorpress: {
     name: ["哑铃地板卧推","Dumbbell floor press"], group: "chest",
+    aliases: ["哑铃地板卧推", "仰卧哑铃推胸", "地面哑铃卧推"],
     muscles: ["胸大肌、肱三头肌和三角肌前束","Pectoralis major, triceps and anterior deltoids"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -398,7 +431,8 @@ export const movements = {
     easier: ["换更轻的重量，或改做墙面俯卧撑。","Choose lighter weights or use a wall push-up."],
   },
   squeezepress: {
-    name: ["哑铃并握夹胸卧推","Dumbbell squeeze floor press"], group: "chest",
+    name: ["哑铃窄距夹胸卧推","Dumbbell squeeze floor press"], group: "chest",
+    aliases: ["哑铃并握夹胸卧推", "哑铃挤压卧推", "并握卧推", "哑铃夹胸推"],
     muscles: ["胸大肌、肱三头肌","Pectoralis major and triceps"],
     gear: "dumbbell", level: "regular", side: false,
     steps: [
@@ -411,6 +445,7 @@ export const movements = {
   },
   bandpress: {
     name: ["坐姿弹力带推胸","Seated band chest press"], group: "chest",
+    aliases: ["坐姿弹力带推胸", "弹力带胸推", "坐姿前推"],
     muscles: ["胸大肌、三角肌前束和肱三头肌","Pectoralis major, anterior deltoids and triceps"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -422,7 +457,8 @@ export const movements = {
     easier: ["增加带子的可用长度减小阻力，或改为合掌轻推。","Leave more working length in the band or try a gentle palm press."],
   },
   row: {
-    name: ["站姿肩胛后收","Standing scapular squeeze"], group: "back",
+    name: ["站姿夹背","Standing scapular squeeze"], group: "back",
+    aliases: ["站姿肩胛后收", "肩胛骨后收", "站姿收肩胛", "肩胛后缩"],
     muscles: ["菱形肌、斜方肌中束","Rhomboids and middle trapezius"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -434,7 +470,8 @@ export const movements = {
     easier: ["坐稳，双臂自然垂下，只做小幅肩胛后收。","Sit with arms relaxed and practise a small shoulder-blade squeeze."],
   },
   pronew: {
-    name: ["俯卧 W 形抬臂","Prone W raise"], group: "back",
+    name: ["俯卧 W 字抬臂","Prone W raise"], group: "back",
+    aliases: ["俯卧 W 形抬臂", "俯卧W", "W字夹背", "W型伸展"],
     muscles: ["斜方肌中下束、菱形肌和肩外旋肌","Middle and lower trapezius, rhomboids and shoulder external rotators"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -446,7 +483,8 @@ export const movements = {
     easier: ["手臂留在地面，只轻收肩胛骨。","Leave the arms on the floor and gently squeeze the shoulder blades."],
   },
   proneelbow: {
-    name: ["俯卧屈肘后拉","Prone elbow pull"], group: "back",
+    name: ["俯卧向后拉肘","Prone elbow pull"], group: "back",
+    aliases: ["俯卧屈肘后拉", "俯卧下拉", "俯卧夹背"],
     muscles: ["背阔肌、菱形肌和斜方肌中下束","Latissimus dorsi, rhomboids and middle and lower trapezius"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -458,7 +496,8 @@ export const movements = {
     easier: ["前臂全程贴地滑动，双手从肩前较近处开始。","Slide the forearms along the floor and start with hands closer to the shoulders."],
   },
   dumbrow: {
-    name: ["支撑式单臂哑铃划船","Supported one-arm dumbbell row"], group: "back",
+    name: ["单臂哑铃划船","Supported one-arm dumbbell row"], group: "back",
+    aliases: ["支撑式单臂哑铃划船", "单手哑铃划船", "俯身单臂划船"],
     muscles: ["背阔肌、菱形肌、斜方肌中束和肱二头肌","Latissimus dorsi, rhomboids, middle trapezius and biceps"],
     gear: "dumbbell", level: "new", side: true,
     steps: [
@@ -470,7 +509,8 @@ export const movements = {
     easier: ["换更轻的哑铃，或空手先练习肘部后拉。","Use a lighter weight or practise the elbow path empty-handed."],
   },
   reversefly: {
-    name: ["俯身哑铃反向飞鸟","Bent-over dumbbell reverse fly"], group: "back",
+    name: ["俯身哑铃飞鸟","Bent-over dumbbell reverse fly"], group: "back",
+    aliases: ["俯身哑铃反向飞鸟", "哑铃反向飞鸟", "俯身侧平举", "哑铃后束飞鸟"],
     muscles: ["三角肌后束、菱形肌和斜方肌中束","Rear deltoids, rhomboids and middle trapezius"],
     gear: "dumbbell", level: "regular", side: false,
     steps: [
@@ -482,7 +522,8 @@ export const movements = {
     easier: ["放下哑铃，改做俯卧 W 形抬臂。","Put down the weights and try a prone W raise."],
   },
   band: {
-    name: ["弹力带拉开","Band pull-apart"], group: "back",
+    name: ["弹力带水平拉开","Band pull-apart"], group: "back",
+    aliases: ["弹力带拉开", "弹力带拉伸展背", "弹力带拉背", "弹力带反向飞鸟"],
     muscles: ["菱形肌、斜方肌中束和三角肌后束","Rhomboids, middle trapezius and rear deltoids"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -495,6 +536,7 @@ export const movements = {
   },
   bandrow: {
     name: ["俯身弹力带划船","Bent-over band row"], group: "back",
+    aliases: ["俯身弹力带划船", "弹力带划船", "弹力带俯身划船"],
     muscles: ["背阔肌、菱形肌和肱二头肌","Latissimus dorsi, rhomboids and biceps"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -506,7 +548,8 @@ export const movements = {
     easier: ["留出更长的带子，或改做站姿肩胛后收。","Allow a longer working band or switch to a standing shoulder-blade squeeze."],
   },
   wallslide: {
-    name: ["前臂贴墙上滑","Forearm wall slide"], group: "shoulders",
+    name: ["靠墙滑臂","Forearm wall slide"], group: "shoulders",
+    aliases: ["前臂贴墙上滑", "前臂爬墙", "墙面滑动", "墙滑"],
     muscles: ["前锯肌、斜方肌下束和三角肌前束","Serratus anterior, lower trapezius and anterior deltoids"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -518,7 +561,8 @@ export const movements = {
     easier: ["从手肘较低的位置开始，只上下滑动一小段。","Begin with elbows lower and use a short slide."],
   },
   scaption: {
-    name: ["斜前方举臂","Scaption raise"], group: "shoulders",
+    name: ["斜前方抬臂","Scaption raise"], group: "shoulders",
+    aliases: ["斜前方举臂", "肩胛面上举", "斜前平举"],
     muscles: ["三角肌前束和中束、冈上肌","Anterior and middle deltoids and supraspinatus"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -530,7 +574,8 @@ export const movements = {
     easier: ["弯曲手肘缩短力臂，只抬到胸口以下。","Bend the elbows to shorten the lever and lift below chest level."],
   },
   overhead: {
-    name: ["坐姿徒手上推","Seated overhead reach"], group: "shoulders",
+    name: ["坐姿双臂上举","Seated overhead reach"], group: "shoulders",
+    aliases: ["坐姿徒手上推", "坐姿举手", "坐姿徒手推肩"],
     muscles: ["三角肌前束和中束、肱三头肌","Anterior and middle deltoids and triceps"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -542,7 +587,8 @@ export const movements = {
     easier: ["背靠稳固椅背，每次仅将手推至额头高度。","Use a firm chair back and reach only to forehead height."],
   },
   shoulderpress: {
-    name: ["坐姿哑铃肩推","Seated dumbbell shoulder press"], group: "shoulders",
+    name: ["坐姿哑铃推肩","Seated dumbbell shoulder press"], group: "shoulders",
+    aliases: ["坐姿哑铃肩推", "哑铃肩推", "坐姿哑铃推举", "哑铃推肩"],
     muscles: ["三角肌前束和中束、肱三头肌","Anterior and middle deltoids and triceps"],
     gear: "dumbbell", level: "regular", side: false,
     steps: [
@@ -555,6 +601,7 @@ export const movements = {
   },
   lateralraise: {
     name: ["哑铃侧平举","Dumbbell lateral raise"], group: "shoulders",
+    aliases: ["哑铃侧平举", "哑铃侧举", "侧平举"],
     muscles: ["三角肌中束、冈上肌","Middle deltoids and supraspinatus"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -566,7 +613,8 @@ export const movements = {
     easier: ["先空手弯肘练习，抬到一半即可。","Start empty-handed with elbows bent and use half the range."],
   },
   externalrotation: {
-    name: ["弹力带双肩外旋","Band external rotation"], group: "shoulders",
+    name: ["弹力带肩外旋","Band external rotation"], group: "shoulders",
+    aliases: ["弹力带双肩外旋", "弹力带外旋", "双手外拉"],
     muscles: ["冈下肌、小圆肌和三角肌后束","Infraspinatus, teres minor and rear deltoids"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -578,7 +626,8 @@ export const movements = {
     easier: ["换更轻的带子，或空手练习小幅外旋。","Choose a lighter band or practise a small rotation without resistance."],
   },
   bandraise: {
-    name: ["弹力带单臂前举","Single-arm band front raise"], group: "shoulders",
+    name: ["弹力带单臂前平举","Single-arm band front raise"], group: "shoulders",
+    aliases: ["弹力带单臂前举", "弹力带前平举", "单臂前举"],
     muscles: ["三角肌前束、胸大肌锁骨部","Anterior deltoid and clavicular pectoralis major"],
     gear: "band", level: "new", side: true,
     steps: [
@@ -590,7 +639,8 @@ export const movements = {
     easier: ["减轻阻力，或改做徒手斜前方举臂。","Use less resistance or switch to a bodyweight scaption raise."],
   },
   selfcurl: {
-    name: ["自阻力弯举","Self-resisted biceps curl"], group: "arms",
+    name: ["双手对抗弯举","Self-resisted biceps curl"], group: "arms",
+    aliases: ["自阻力弯举", "手臂抗阻弯举", "徒手弯举"],
     muscles: ["肱二头肌、肱肌","Biceps brachii and brachialis"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -602,7 +652,8 @@ export const movements = {
     easier: ["去掉另一只手的阻力，先空手慢慢弯举。","Remove the opposing hand and practise a slow unresisted curl."],
   },
   selfextend: {
-    name: ["自阻力伸肘","Self-resisted elbow extension"], group: "arms",
+    name: ["双手对抗伸臂","Self-resisted elbow extension"], group: "arms",
+    aliases: ["自阻力伸肘", "徒手伸肘", "徒手三头肌伸展"],
     muscles: ["肱三头肌","Triceps brachii"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -614,7 +665,8 @@ export const movements = {
     easier: ["先减小另一只手的压力，缩短伸肘幅度。","Reduce the opposing pressure and shorten the press."],
   },
   walltriceps: {
-    name: ["靠墙屈伸肘","Wall triceps extension"], group: "arms",
+    name: ["靠墙臂屈伸","Wall triceps extension"], group: "arms",
+    aliases: ["靠墙屈伸肘", "墙面臂屈伸", "靠墙肱三头肌训练"],
     muscles: ["肱三头肌、前锯肌","Triceps brachii and serratus anterior"],
     gear: "body", level: "new", side: false,
     steps: [
@@ -626,7 +678,8 @@ export const movements = {
     easier: ["双脚再靠近墙面，只弯一点手肘。","Move your feet closer and use a smaller elbow bend."],
   },
   curl: {
-    name: ["哑铃掌心向上弯举","Dumbbell biceps curl"], group: "arms",
+    name: ["哑铃弯举","Dumbbell biceps curl"], group: "arms",
+    aliases: ["哑铃掌心向上弯举", "哑铃二头弯举", "哑铃二头肌弯举"],
     muscles: ["肱二头肌、肱肌","Biceps brachii and brachialis"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -638,7 +691,8 @@ export const movements = {
     easier: ["坐在有靠背的稳固椅上，用更轻的哑铃。","Sit on a supportive chair and use lighter dumbbells."],
   },
   triceps: {
-    name: ["支撑式哑铃臂后伸","Supported triceps kickback"], group: "arms",
+    name: ["俯身单臂哑铃臂屈伸","Supported triceps kickback"], group: "arms",
+    aliases: ["支撑式哑铃臂后伸", "哑铃后踢", "哑铃臂后伸", "哑铃三头后伸"],
     muscles: ["肱三头肌","Triceps brachii"],
     gear: "dumbbell", level: "regular", side: true,
     steps: [
@@ -651,6 +705,7 @@ export const movements = {
   },
   hammer: {
     name: ["哑铃锤式弯举","Dumbbell hammer curl"], group: "arms",
+    aliases: ["哑铃锤式弯举", "锤式弯举", "锤式"],
     muscles: ["肱肌、肱桡肌和肱二头肌","Brachialis, brachioradialis and biceps brachii"],
     gear: "dumbbell", level: "new", side: false,
     steps: [
@@ -663,6 +718,7 @@ export const movements = {
   },
   bandbiceps: {
     name: ["弹力带弯举","Band biceps curl"], group: "arms",
+    aliases: ["弹力带弯举", "弹力带二头弯举", "弹力带二头肌弯举"],
     muscles: ["肱二头肌、肱肌","Biceps brachii and brachialis"],
     gear: "band", level: "new", side: false,
     steps: [
@@ -674,7 +730,8 @@ export const movements = {
     easier: ["给带子多留一点长度，或用另一只手提供轻阻力。","Leave more slack or use the opposite hand for light resistance."],
   },
   heelglide: {
-    name: ["仰卧滑动脚跟","Supine heel slide"], group: "core",
+    name: ["仰卧脚跟前滑","Supine heel slide"], group: "core",
+    aliases: ["仰卧滑动脚跟", "仰卧滑腿", "仰卧滑跟"],
     muscles: ["腹横肌、腹斜肌和腹直肌","Transversus abdominis, obliques and rectus abdominis"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -686,7 +743,8 @@ export const movements = {
     easier: ["脚跟只向前滑出一个脚掌的长度。","Start with a slide no longer than one foot length."],
   },
   kneeopen: {
-    name: ["仰卧单膝外展","Bent-knee fallout"], group: "core",
+    name: ["仰卧单膝向外打开","Bent-knee fallout"], group: "core",
+    aliases: ["仰卧单膝外展", "仰卧开膝", "仰卧屈膝外展"],
     muscles: ["腹横肌、腹斜肌","Transversus abdominis and obliques"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -698,7 +756,8 @@ export const movements = {
     easier: ["先在膝外侧垫好折叠毛巾，轻碰后就收回。","Place a folded towel beside the knee and return as soon as you touch it."],
   },
   quadruped: {
-    name: ["四点跪姿单臂前伸","Quadruped arm reach"], group: "core",
+    name: ["跪姿单臂前伸","Quadruped arm reach"], group: "core",
+    aliases: ["四点跪姿单臂前伸", "四点支撑前伸手", "四足跪姿举手"],
     muscles: ["腹斜肌、腹横肌和多裂肌","Obliques, transversus abdominis and multifidus"],
     gear: "body", level: "new", side: true,
     steps: [
@@ -710,7 +769,8 @@ export const movements = {
     easier: ["手指沿垫面向前滑动，不必把手抬起。","Slide the fingertips forward along the mat instead of lifting the hand."],
   },
   birddog: {
-    name: ["鸟狗式对侧伸展","Bird dog"], group: "core",
+    name: ["鸟狗式（对侧伸手抬腿）","Bird dog"], group: "core",
+    aliases: ["鸟狗式对侧伸展", "鸟狗", "四点支撑对侧伸展", "游鸟式"],
     muscles: ["多裂肌、腹斜肌、竖脊肌和臀大肌","Multifidus, obliques, spinal erectors and gluteus maximus"],
     gear: "body", level: "regular", side: true,
     steps: [
@@ -722,7 +782,8 @@ export const movements = {
     easier: ["先只伸一条腿，脚尖沿着垫面滑动。","Reach only one leg back, keeping the toes sliding on the mat."],
   },
   deadbug: {
-    name: ["死虫式对侧点地","Dead bug heel tap"], group: "core",
+    name: ["死虫式（脚跟点地）","Dead bug heel tap"], group: "core",
+    aliases: ["死虫式对侧点地", "死虫", "仰卧对侧伸展", "死虫式脚跟点地"],
     muscles: ["腹直肌、腹横肌和腹斜肌","Rectus abdominis, transversus abdominis and obliques"],
     gear: "body", level: "regular", side: true,
     steps: [
@@ -734,7 +795,8 @@ export const movements = {
     easier: ["双手保持朝上，一脚踩地，只练另一脚的轻点。","Keep both arms upright and one foot planted while the other practises a small tap."],
   },
   suitcasemarch: {
-    name: ["单侧持铃抬膝","Suitcase march"], group: "core",
+    name: ["单手提哑铃原地抬膝","Suitcase march"], group: "core",
+    aliases: ["单侧持铃抬膝", "单手提重抬膝", "手提箱踏步"],
     muscles: ["腹斜肌、腰方肌和臀中肌","Obliques, quadratus lumborum and gluteus medius"],
     gear: "dumbbell", level: "regular", side: true,
     steps: [
@@ -746,7 +808,8 @@ export const movements = {
     easier: ["空手扶固定台面，只把一侧脚跟提离地面。","Remove the weight, hold the counter and lift just one heel at a time."],
   },
   loopmarch: {
-    name: ["仰卧环带抬膝","Supine band march"], group: "core",
+    name: ["仰卧弹力带抬膝","Supine band march"], group: "core",
+    aliases: ["仰卧环带抬膝", "仰卧交替抬腿", "环带交替抬腿"],
     muscles: ["腹横肌、腹斜肌和髂腰肌","Transversus abdominis, obliques and iliopsoas"],
     gear: "band", level: "new", side: true,
     steps: [
@@ -757,4 +820,5 @@ export const movements = {
     avoid: ["若骨盆左右摇摆或腰向上拱，减轻环带阻力并降低抬腿高度。","If the pelvis rocks or your back arches, choose a lighter loop and lift the leg less."],
     easier: ["拿掉环带，改做仰卧交替抬脚，脚跟只离地几厘米。","Remove the loop and alternate lifting the feet just a few centimetres."],
   },
+  ...gymMovements,
 };

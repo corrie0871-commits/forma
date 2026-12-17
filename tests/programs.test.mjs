@@ -12,7 +12,7 @@ const first=(s,focus,history=[])=>recommend(s,day,history,focus).days[0].plan;
 test('all profiles produce a bilingual week that can be applied and followed exactly',()=>{
  const titles=new Set();
  let n=0;
- for(const focus of options)for(const gear of ['body','dumbbell','band'])
+ for(const focus of options)for(const gear of ['body','dumbbell','band','gym'])
  for(const level of ['new','regular'])for(const minutes of ['15','25','35'])
  for(const goal of goals)for(const frequency of [2,3,4]){
   const before={...fresh(),gear,level,minutes,goal,frequency};
@@ -54,7 +54,7 @@ test('all profiles produce a bilingual week that can be applied and followed exa
     for(const {key,sets,reps} of plan.moves.slice(1,4)){
      assert.ok(sets>0&&reps>0);
      const move=movements[key];
-     assert.ok(move.gear==='body'||move.gear===gear);
+     assert.ok(move.gear==='body'||move.gear===gear||gear==='gym'&&move.gear==='dumbbell');
      assert.ok(move.level==='new'||level==='regular');
     }
     strength++;
@@ -65,7 +65,7 @@ test('all profiles produce a bilingual week that can be applied and followed exa
   assert.ok(strength>=2);
   assert.deepEqual(before,{...fresh(),gear,level,minutes,goal,frequency});
  }
- assert.equal(n,11340);
+ assert.equal(n,15120);
  assert.equal(titles.size,10);
 });
 

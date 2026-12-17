@@ -1,136 +1,243 @@
-import {applyRecommendation,exercises,groups,movements,recommend} from './engine.mjs';
-
+import {cues} from './quick-cues.mjs';
+import {exercises,groups,movements,recommend,variants,planAlternatives,
+ replacePlannedMove,requiresPlanConfirmation,updatePreferences,availableLifts} from './engine.mjs';
+import {gearLabels as gear,equipmentName,planLevel,exerciseImage} from './gear.mjs';
 const regions=['full',...Object.keys(groups)];
 const labels={full:['全身','Full body'],...groups};
 const kinds={strength:['力量训练','Strength'],walk:['轻快步行','Walking intervals'],recovery:['轻松恢复','Gentle recovery'],pause:['暂停训练','Rest today']};
-const gear={body:['徒手','Bodyweight'],band:['弹力带','Resistance band'],dumbbell:['哑铃','Dumbbells']};
-const arrow='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-export function showProgram({state,day,rows=[],en=false,show,apply,focus}){
+const arrow='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearChoice,close}){
  const t=(zh,english)=>en?english:zh,copy=pair=>escape(pair[Number(en)]);
  const minute=n=>n+t(' 分钟',' min');
  const weekday=new Intl.DateTimeFormat(t('zh-CN','en'),{weekday:'short',timeZone:'UTC'});
  const dateLabel=new Intl.DateTimeFormat(t('zh-CN','en'),{month:'short',day:'numeric',timeZone:'UTC'});
  let selected=regions.includes(focus)?focus:regions.includes(state.focus)?state.focus:'full';
- let index=0,preview,next,confirming=false,committing=false;
+ let gearId=Object.hasOwn(gear,gearChoice)?gearChoice:state.gear||'body';
+ let variation=state.variant||0,index=-1,preview,next,discard=false,confirming=false,committing=false,picker=null,staged=null;
+ const drafts=new Map();
+ const tag=()=>[selected,gearId,variation].join('/');
+ const create=(v=variation)=>updatePreferences(state,day,{gear:gearId,focus:selected,variant:v});
+ const current=()=>preview.days[index];
+ const name=k=>copy(exercises[k]);
+ const displayDay=()=>dateLabel.format(new Date(current().day));
+ const units=parts=>parts.filter(Boolean).map(x=>'<span>'+x+'</span>').join('');
+ const groupKeys=()=>Object.keys(movements).filter(k=>selected==='full'||movements[k].group===selected);
+ const chip=(id,label,key,active)=>`<button type="button" data-program-${id}="${key}" aria-pressed="${active}">${label}</button>`;
+ const chips=(id,dict,chosen)=>Object.entries(dict).map(([k,pair])=>chip(id,copy(pair),k,k===chosen)).join('');
+ show(t('一周训练计划','Weekly workout plan'),`<div class="pv-panel">
+  <div class="pv-scroll">
+   <div class="pv-options">
+    <h3>${t('练哪里','Body focus')}</h3>
+    <div class="pv-groups" role="group" aria-label="${t('训练部位','Muscle group')}">${chips('focus',labels,selected)}</div>
+    <h3>${t('用什么练','Equipment')}</h3>
+    <div class="pv-groups pv-gear" role="group" aria-label="${t('训练器械','Equipment')}">${chips('gear',gear,gearId)}</div>
+    <button type="button" class="pv-browse" data-program-browse></button>
+   </div>
+   <div class="pv-preview"></div>
+   <div class="pv-tip"><h4>${t('恢复与进阶','Recovery and progression')}</h4><p></p></div>
+  </div>
+  <div class="pv-dock"></div>
+  <section class="pv-pick" hidden></section>
+ </div>`,'program-view');
+ const panel=document.querySelector('#modal .pv-panel'),find=q=>panel.querySelector(q),pickPanel=find('.pv-pick');
+ const scroll=find('.pv-scroll');
  function movement(m,i){
-  const title=copy(exercises[m.key]),lift=movements[m.key];
-  const reps=m.sets?m.sets+t(' 组 × ',m.sets===1?' set × ':' sets × ')+m.reps+
-   (lift?.side?t(' 次/侧',' reps/side'):t(' 次',' reps')):'';
+  const lift=movements[m.key],options=planAlternatives(current().plan,i);
+  const reps=m.sets?m.sets+t(' 组 × ',m.sets===1?' set × ':' sets × ')+m.reps+(lift?.side?t(' 次/侧','/side'):t(' 次',' reps')):'';
   const phase=i===0?t('热身','Warm-up'):i===4?t('整理','Cool-down'):lift?copy(groups[lift.group]):t('轻活动','Easy movement');
-  return `<details class="pv-move">
-   <summary><span class="pv-num">0${i+1}</span><span><b>${title}</b><small>${phase}${reps?' · '+reps:''}</small></span>
-   <span class="pv-time">${minute(m.mins)}</span><i aria-hidden="true"></i></summary>
-   <forma-motion data-key="${m.key}" data-mode="inline"></forma-motion>
-   <p>${copy(exercises[m.key].slice(2))}</p>
-  </details>`;
+  const showSwap=options.length>0&&!m.done;
+  return `<div class="pv-item${showSwap?' has-change':''}" data-block="${i}">
+   <details class="pv-move"><summary>
+    ${lift?exerciseImage(m.key):'<span class="pv-num">0'+(i+1)+'</span>'}
+    <span><b>${name(m.key)}</b><small>${units([phase,lift&&equipmentName(lift,en),reps,minute(m.mins),m.done&&t('已完成','Done')])}</small></span>
+    <span class="pv-open">3D</span></summary>
+    <forma-motion data-key="${m.key}" data-mode="inline"></forma-motion>
+    <p>${copy(exercises[m.key].slice(2))}</p>${lift?'<p>'+copy(lift.avoid)+'</p>':''}</details>
+    ${showSwap?`<button type="button" class="pv-change" data-program-swap="${i}" aria-label="${t('替换','Replace ')+name(m.key)}">${t('换动作','Swap')} <b>${options.length}</b></button>`:''}
+  </div>`;
  }
  function routine(){
-  const {day:date,plan}=preview.days[index];
-  const logged=plan.completed;
-  const heading=logged?t('训练已记录','Session logged'):copy(kinds[plan.kind]);
-  const meta=logged?[state.workoutKind?copy(kinds[plan.kind]):'',plan.mins?minute(plan.mins):'']:
-   [plan.kind==='strength'?copy(gear[plan.gear]):'',plan.mins?minute(plan.mins):''];
-  const detail=logged?t('保留今天的实际记录，新的重点会用于之后的力量训练。','Today’s log stays intact. Your new focus applies to upcoming strength sessions.'):
-   plan.paused?t('今天不安排训练。身体恢复且适合运动后再开始。','No training today. Resume only when you feel well and it is safe to exercise.'):
-   plan.kind==='recovery'?t('可以完全休息，也可按舒适程度做下面的轻活动。','Take the day off or try these gentle movements if comfortable.'):
-   t('点动作查看做法。时长包含休息，出现疼痛或头晕请停止。','Select a move for instructions. Time includes rest. Stop if you feel pain or dizziness.');
-  return `<div class="pv-day-head"><h4>${heading}</h4><span>${meta.filter(Boolean).join(' · ')}</span></div>
-    <p class="pv-note">${detail}</p><div class="pv-routine" aria-label="${date}">${plan.moves.map(movement).join('')}</div>`;
+  const {day:date,plan}=current(),logged=plan.completed;
+  const heading=logged?t('已完成训练','Session logged'):copy(kinds[plan.kind]);
+  const meta=[plan.kind==='strength'&&!logged?copy(gear[plan.gear]):'',plan.mins?minute(plan.mins):''];
+  const detail=logged?t('今天的记录会保留，新安排从下次力量训练开始。','Today’s log is preserved. Your selection applies to upcoming sessions.'):
+   plan.paused?t('有不适时先暂停，恢复后再练。','Pause until you feel well and it is safe to train.'):
+   plan.kind==='recovery'?t('今天可以休息，或按舒适程度做下面的轻活动。','Rest or try gentle movement, only if comfortable.'):
+   plan.kind==='strength'?t('点名称看 3D 示范，点「换动作」自己挑。时长包含休息。','Tap a name for 3D. Swap any available move. Times include rest.'):
+   t('按能轻松说话的节奏走，不舒服就停下。','Walk at a conversational pace and stop if uncomfortable.');
+  return `<div class="pv-day-head"><h4>${displayDay()} · ${heading}</h4><span>${meta.filter(Boolean).join(' · ')}</span></div>
+   <p class="pv-note">${detail}</p><div class="pv-routine" aria-label="${date}">${plan.moves.map(movement).join('')}</div>`;
  }
  function dateButtons(){
   return preview.days.map(({day:date,plan},i)=>{
-   const current=i===index,caption=i?weekday.format(new Date(date)):t('今天','Today');
+   const caption=i?weekday.format(new Date(date)):t('今天','Today');
    const kind=plan.completed?t('已完成','Logged'):copy(kinds[plan.kind]);
    const label=[caption,dateLabel.format(new Date(date)),kind,plan.mins?minute(plan.mins):''].filter(Boolean).join(' · ');
    const short=plan.completed?'✓':({strength:t('力量','Lift'),walk:t('步行','Walk'),recovery:t('恢复','Rest'),pause:t('暂停','Off')})[plan.kind];
-   return `<button type="button" data-program-day="${i}" aria-pressed="${current}" aria-label="${label}" aria-controls="pv-session" title="${label}" class="pv-${plan.kind}">
+   return `<button type="button" data-program-day="${i}" aria-pressed="${i===index}" aria-label="${label}" aria-controls="pv-session" title="${label}" class="pv-${plan.kind}">
      <small>${caption}</small><b>${Number(date.slice(-2))}</b><span aria-hidden="true">${short}</span></button>`;
   }).join('');
  }
+ function combos(){
+  return variants.map((v,i)=>{
+   const preset=i===variation?next:drafts.get([selected,gearId,i].join('/'))||create(i);
+   const options=recommend(preset,day,rows).days;
+   const d=options.find(d=>d.plan.kind==='strength'&&!d.plan.completed);
+   const list=d?.plan.moves.slice(1,4)||[];
+   return `<button type="button" data-program-variant="${i}" aria-pressed="${variation===i}">
+    <b>${'ABC'[i]}</b><span>${list.length?units(list.map(m=>name(m.key))):copy(v.title)}</span><i aria-hidden="true">${variation===i?'✓':''}</i></button>`;
+  }).join('');
+ }
  function redraw(){
-  preview=recommend(state,day,rows,selected);
-  next=applyRecommendation(state,day,selected);
+  next=drafts.get(tag())||create();preview=recommend(next,day,rows);
   const caption=dateLabel.format(new Date(day))+' – '+dateLabel.format(new Date(preview.days.at(-1).day));
-  for(const node of panel.querySelectorAll('[data-program-focus]')){
-   node.setAttribute('aria-pressed',String(node.dataset.programFocus===selected));
+  for(const node of panel.querySelectorAll('[data-program-focus],[data-program-gear]')){
+   node.setAttribute('aria-pressed',String(node.dataset.programFocus===selected||node.dataset.programGear===gearId));
   }
-  panel.querySelector('.pv-preview').innerHTML=`
-   <div class="pv-title"><h3 aria-live="polite" aria-atomic="true">${copy(preview.title)}</h3><span>${caption}</span></div>
-   <p class="pv-why">${copy(preview.why)}</p>
-   <div class="pv-week" role="group" aria-label="${t('选择预览日期','Preview a day')}">${dateButtons()}</div>
+  const d=preview.days.find(d=>d.plan.kind==='strength'&&!d.plan.completed);
+  if(index<0)index=Math.max(0,preview.days.indexOf(d));
+  const firstLabel=d?dateLabel.format(new Date(d.day)):'';
+  find('.pv-browse').innerHTML=`<span>${selected==='full'?t('查看全部动作','Browse exercises'):t('查看','All ')+copy(labels[selected])+t('全部动作',' exercises')} · ${groupKeys().length}</span>${arrow}`;
+  find('.pv-preview').innerHTML=`
+   <div class="pv-title"><h3 aria-live="polite">${copy(labels[selected])}${t(' · 选一套动作',' · Choose a routine')}</h3><span>${copy(planLevel[next.level])} · ${minute(next.minutes)}</span></div>
+   <div class="pv-overline">${t('下次力量训练','Next strength day')} · ${firstLabel}${next.bodyOnly&&index===0?t(' · 今天仅徒手',' · Bodyweight today'):selected==='full'?'':t('　含其他部位的辅助动作',' · Includes supporting exercises')}</div>
+   <div class="pv-combos" role="group" aria-label="${t('三套组合','Three routines')}">${combos()}</div>
+   <details class="pv-reason"><summary>${t('为什么这样安排','Why this plan')}</summary><p class="pv-why">${copy(preview.why)}</p></details>
+   <div class="pv-week" role="group" aria-label="${caption}">${dateButtons()}</div>
    <section id="pv-session" aria-live="polite">${routine()}</section>`;
-  panel.querySelector('.pv-tip p').textContent=preview.tip[Number(en)];
+  find('.pv-tip p').textContent=preview.tip[Number(en)];
   drawDock();
  }
  function drawDock(){
-  const dock=panel.querySelector('.pv-dock');
-  if(confirming){
-   dock.innerHTML=`<p role="alert">${t('更换重点会重置今天的跟练步骤和已换动作，其他记录不变。','Changing focus resets today’s steps and exercise swaps. Other logs stay intact.')}</p>
-    <div class="pv-row"><button type="button" data-program-cancel class="outline">${t('返回预览','Back')}</button>
-    <button type="button" data-program-confirm class="primary">${t('重置并应用','Reset and apply')}</button></div>`;
+  const dock=find('.pv-dock');
+  if(discard){
+   dock.innerHTML=`<p role="alert">${t('自选动作还没保存，放弃这次修改吗？','Discard your unsaved exercise choices?')}</p>
+    <div class="pv-row"><button type="button" data-program-keep class="primary">${t('继续编辑','Keep editing')}</button>
+     <button type="button" data-program-discard class="outline">${t('放弃修改','Discard')}</button></div>`;
    return;
   }
-  const later=preview.days[0].plan.completed||preview.days[0].plan.kind!=='strength';
-  const note=later?t('保留今天的安排，从下个力量日开始。','Today stays as it is. Start on your next strength day.'):
-    t('预览不改变当前计划。','Your plan stays unchanged until you apply.');
+  if(confirming){
+   dock.innerHTML=`<p role="alert">${t('这次更改会重置受影响的跟练步骤或自选动作。已完成的训练记录会保留。','This change resets affected steps or exercise choices. Completed workouts are kept.')}</p>
+    <div class="pv-row"><button type="button" data-program-cancel class="outline">${t('返回预览','Back')}</button>
+     <button type="button" data-program-confirm class="primary">${t('重置并应用','Reset and apply')}</button></div>`;
+   return;
+  }
+  const note=(drafts.has(tag())?t('已换动作，待应用','Changes pending'):t('预览中','Preview'))+' · '+copy(labels[selected])+' / '+copy(gear[gearId])+' / '+'ABC'[variation];
   dock.innerHTML=`<p>${note}</p><button type="button" data-program-apply class="primary">${t('应用这份计划','Apply this plan')}${arrow}</button>`;
  }
  function commit(){
   if(committing)return;
   committing=true;
-  const button=panel.querySelector('[data-program-confirm], [data-program-apply]');
-  button.disabled=true;
+  find('[data-program-confirm], [data-program-apply]').disabled=true;
   const failed=()=>{
-   committing=false;
-   button.disabled=false;
+   committing=false;confirming=false;drawDock();
    if(panel.isConnected)panel.closest('dialog').querySelector('.error').textContent=t('未能应用计划，请重试。','Could not apply the plan. Please try again.');
   };
   try{Promise.resolve(apply(next)).catch(failed)}catch{failed()}
  }
- const chooser=regions.map(key=>`<button type="button" data-program-focus="${key}" aria-pressed="${selected===key}">${copy(labels[key])}</button>`).join('');
- show(t('一周训练方案','Your training week'),`
-  <div class="pv-panel">
-   <div class="pv-scroll">
-    <div class="pv-options"><h3>${t('选择训练重点','Choose your focus')}</h3>
-     <div class="pv-groups" role="group" aria-label="${t('训练部位','Muscle group')}">${chooser}</div></div>
-    <div class="pv-preview"></div>
-    <div class="pv-tip"><h4>${t('恢复与进阶','Recovery & progression')}</h4><p></p></div>
-   </div>
-   <div class="pv-dock"></div>
-  </div>`,'program-view');
- const panel=document.querySelector('#modal .pv-panel');
- redraw();
- // This listener belongs to the temporary content node. Replacing the dialog
- // removes both the node and its listener without changing the host's handlers.
- panel.addEventListener('click',event=>{
-  const button=event.target.closest('button');
-  if(!button||button.disabled||committing)return;
-  const data=button.dataset;
-  if(data.programFocus!==undefined){
-   if(!regions.includes(data.programFocus))return;
-   selected=data.programFocus;
-   confirming=false;redraw();return;
+ let returnButton,originalScroll=0;
+ function closePicker(){
+  pickPanel.hidden=true;pickPanel.replaceChildren();picker=null;staged=null;
+  scroll.hidden=false;find('.pv-dock').hidden=false;scroll.scrollTop=originalScroll;
+  returnButton?.focus({preventScroll:true});
+ }
+ function openPicker(slot,trigger){
+  returnButton=trigger;originalScroll=scroll.scrollTop;
+  const {plan}=current(),active=slot===null?null:plan.moves[slot];
+  const keys=active?planAlternatives(plan,slot):groupKeys().sort((a,b)=>
+   Number(movements[b].gear===gearId)-Number(movements[a].gear===gearId));
+  const available=availableLifts(plan.gear,plan.level);
+  picker={slot,keys,filter:'all',available,active,offset:0};
+  staged=null;scroll.hidden=true;find('.pv-dock').hidden=true;pickPanel.hidden=false;
+  renderPicker();pickPanel.querySelector('button').focus({preventScroll:true});
+ }
+ function possibleSlots(k){
+  if(picker.slot!==null)return [picker.slot];
+  return [1,2,3].filter(i=>planAlternatives(current().plan,i).includes(k));
+ }
+ function renderPicker(){
+  const {keys,active,filter}=picker;
+  const heading=active?t('换掉','Replace ')+name(active.key):copy(labels[selected])+t('动作库',' exercises');
+  const title=staged?name(staged):heading;
+  const back=staged?t('返回列表','Back to list'):t('返回计划','Back to plan');
+  const top=`<div class="pv-pick-head"><button type="button" data-pick-back>← ${back}</button><h3>${title}</h3><small>${displayDay()}</small></div>`;
+  if(staged){
+   const m=movements[staged],vacant=possibleSlots(staged);
+   const note=!picker.available.includes(staged)?t('请核对器械和训练基础，这个动作暂不适合当前设置。','Check your equipment and level. This exercise is unavailable for your current settings.'):
+    current().plan.moves.some(x=>x.key===staged)?t('当天已有这个动作。','Already selected for this day.'):
+    t('请先选一个有该部位练习的力量日。','Select a strength day with a matching muscle group.');
+   pickPanel.innerHTML=top+`<div class="pv-study"><p>${equipmentName(m,en)} · ${copy(groups[m.group])} · ${copy(planLevel[m.level])}</p>
+    <forma-motion data-key="${staged}" data-mode="lesson"></forma-motion>
+    <p><b>${t('动作提醒','Form check')}</b>　${copy(m.avoid)}</p>
+    <p><b>${t('降低难度','Easier option')}</b>　${copy(m.easier)}</p></div>
+    <div class="pv-use">${vacant.length?vacant.map(i=>`<button type="button" class="primary" data-pick-use="${i}" data-choice="${staged}">${t('替换','Replace ')+name(current().plan.moves[i].key)}</button>`).join(''):note}</div>`;
+   pickPanel.scrollTop=0;return;
   }
-  if(data.programDay!==undefined){
-   const dayIndex=Number(data.programDay);
-   if(!preview.days[dayIndex])return;
-   index=dayIndex;
-   for(const node of panel.querySelectorAll('[data-program-day]'))node.setAttribute('aria-pressed',String(node===button));
-   panel.querySelector('#pv-session').innerHTML=routine();
-   if(confirming){confirming=false;drawDock()}
+  const list=keys.filter(k=>filter==='all'||movements[k].gear===filter);
+  const options=Object.entries(gear).filter(([k])=>keys.some(key=>movements[key].gear===k));
+  const prefix=active?t('仅显示同部位、符合器械与难度的动作。','Same muscle group, filtered for your equipment and level.'):t('所有难度均可看示范。只能换入符合当前计划的动作。','Preview any level. Swaps follow your equipment and experience.');
+  pickPanel.innerHTML=top+`<div class="pv-pick-content"><p class="pv-note">${prefix}</p>
+   ${options.length>1?`<div class="pv-pick-filters">${[['all',t('全部','All')],...options.map(([k,l])=>[k,copy(l)])].map(([k,l])=>`<button type="button" data-pick-filter="${k}" aria-pressed="${filter===k}">${l}</button>`).join('')}</div>`:''}
+   <div class="pv-list">${list.map(k=>{
+    const m=movements[k],valid=possibleSlots(k);
+    return `<div><button type="button" class="pv-study-link" data-pick-demo="${k}">${exerciseImage(k)}
+     <span><b>${name(k)}</b><em class="lift-hint">${copy(cues[k])}</em><small>${equipmentName(m,en)} · ${copy(planLevel[m.level])} · 3D</small></span></button>
+     ${active&&valid.length?`<button type="button" class="outline" data-pick-use="${valid[0]}" data-choice="${k}">${t('选用','Use')}</button>`:`<button type="button" data-pick-demo="${k}">${valid.length?t('可替换','Swap'):t('看示范','View')} ›</button>`}</div>`;
+   }).join('')}</div></div>`;
+  pickPanel.scrollTop=picker.offset;
+ }
+ panel.addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button||button.disabled||committing)return;
+  const data=button.dataset;
+  if(picker){
+   if(data.pickBack!==undefined){
+    if(!staged)return closePicker();
+    staged=null;renderPicker();return;
+   }
+   if(data.pickDemo){picker.offset=pickPanel.scrollTop;staged=data.pickDemo;renderPicker();return}
+   if(data.pickFilter){picker.filter=data.pickFilter;picker.offset=0;renderPicker();return}
+   if(data.pickUse!==undefined){
+    confirming=false;discard=false;
+    const slot=Number(data.pickUse);
+    next=replacePlannedMove(next,day,rows,current().day,slot,data.choice);
+    drafts.set(tag(),next);
+    closePicker();redraw();scroll.scrollTop=originalScroll;
+    const block=find('[data-block="'+slot+'"]');
+    block?.scrollIntoView({block:'nearest'});block?.classList.add('pv-changed');return;
+   }
    return;
   }
-  if(data.programCancel!==undefined){
-   confirming=false;drawDock();panel.querySelector('[data-program-apply]').focus();return;
+  if(data.programDiscard!==undefined&&discard)return close();
+  if(data.programKeep!==undefined){discard=false;drawDock();find('[data-program-apply]').focus();return}
+  if(discard){discard=false;drawDock()}
+  if(data.programBrowse!==undefined)return openPicker(null,button);
+  if(data.programSwap!==undefined)return openPicker(Number(data.programSwap),button);
+  if(data.programFocus!==undefined||data.programVariant!==undefined||data.programGear!==undefined){
+   if(data.programFocus)selected=data.programFocus;
+   if(data.programGear)gearId=data.programGear;
+   if(data.programVariant!==undefined)variation=Number(data.programVariant);
+   confirming=false;index=-1;
+   const y=scroll.scrollTop;redraw();scroll.scrollTop=y;
+   if(data.programVariant!==undefined)find('[data-program-variant="'+variation+'"]').focus({preventScroll:true});
+   return;
   }
+  if(data.programDay!==undefined){
+   index=Number(data.programDay);
+   for(const el of panel.querySelectorAll('[data-program-day]'))el.setAttribute('aria-pressed',String(el===button));
+   find('#pv-session').innerHTML=routine();confirming=false;drawDock();return;
+  }
+  if(data.programCancel!==undefined){confirming=false;drawDock();find('[data-program-apply]').focus();return}
   if(data.programConfirm!==undefined&&confirming){commit();return}
   if(data.programApply!==undefined){
-   const resets=Boolean((state.steps||state.swaps||state.moveIds?.some(Boolean))&&
-    !next.steps&&!next.swaps&&!next.moveIds?.some(Boolean));
-   if(!resets){commit();return}
-   confirming=true;drawDock();panel.querySelector('[data-program-cancel]').focus();
+   if(!requiresPlanConfirmation(state,next)){commit();return}
+   confirming=true;drawDock();find('[data-program-cancel]').focus();
   }
  });
+ redraw();
+ return ()=>{
+  if(picker){find('[data-pick-back]').click();return}
+  if(!drafts.size)return close();
+  discard=true;confirming=false;drawDock();find('[data-program-keep]').focus();
+ };
 }

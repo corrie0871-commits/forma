@@ -1,4 +1,13 @@
-# FORMA 0.6.0 部署与回退
+# FORMA 0.7.0 部署与回退
+
+## 升级到 0.7.0
+
+保留数据库结构、旧动作编号和已有记录。按一整个镜像更新前端、服务端和版本文件。新增字段包括器械 gym、组合 variant 和按日期保存的 moveSchedule，后端会验证动作、日期和训练设置。先备份数据库和旧镜像。构建候选镜像后，用隔离的内存库跑测试，在副本上检查 SQLite 完整性及应用启动。确认后仅替换应用容器，无需重建 Caddy 或备份服务。
+
+上线核对 /api/health、/assets/lifts-v7.webp、/quick-cues.mjs、/?program=shoulders&gear=gym#workout 和 /?exercise=machinelateral#workout。用测试账户验证下次力量日、换动作和刷新后的安排。旧页面需要刷新才能获取完整新版本。
+
+若发布健康检查失败且尚无新格式写入，重新标记原镜像并用 `docker compose up -d --no-build --no-deps --wait app` 回退。若已经有用户写入 0.7 的记录，先保留实时数据副本并限制写入，优先使用兼容新字段的修复镜像。不要用 0.6 服务写回含新字段的记录，也不要用旧备份覆盖新记录。
+
 
 ## 升级到 0.6.0
 

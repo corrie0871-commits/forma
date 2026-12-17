@@ -46,3 +46,28 @@ dialog{width:min(490px,calc(100% - 32px));margin:auto;max-height:90svh;overflow:
 @media(max-width:880px){.meal-tools{gap:15px}.meals .plate .recipe-title h2{font-size:23px}.plate .recipe-title{padding:19px var(--edge) 10px}.plate-head{padding:14px var(--edge)}.plate .meal-actions:last-child{padding:13px 0 17px}.meals .plate-summary p{margin:8px 0 0}.meal-links{gap:13px}.meals .plate .meal-actions .text{margin-bottom:2px}.meal-links .library-link{padding:0 16px}}
 @media(max-width:700px){.workspace .train-head{flex-wrap:wrap;gap:13px}.train-actions{gap:9px;justify-content:space-between;flex-wrap:wrap}.train-actions .library-link{min-height:43px;padding:0 14px;font-size:14px}.workspace .train-actions .outline{padding:0 14px}.train-actions .library-link strong{padding:4px 7px}.move .quiet{min-width:58px}.move{--offset:16px;--space:70px}.move details summary{margin-left:27px}.move .technique{padding:14px}.move .technique .fact,.instructions li{font-size:14px}.move .instructions li{gap:10px}.move .instructions li:before{width:25px}.library,.article-dialog,.shopping{padding:20px 20px max(22px,env(safe-area-inset-bottom));max-height:92svh;border-radius:22px;width:calc(100% - 20px)}.selectors{gap:6px}.filter-control select{font-size:14px;letter-spacing:-.03em;padding:0 4px}.library .dialog-top,.article-dialog .dialog-top,.shopping .dialog-top{position:sticky;top:-20px;z-index:1;background:white;margin-top:-10px;padding-top:10px;padding-bottom:8px}.result-row span b{font-size:16px}.plate .recipe-title h2{text-wrap:wrap}.meal-tools .filters,.meal-links{width:100%;justify-content:space-between;gap:6px}.meal-tools .filters button{flex:1;padding:0 9px;font-size:14px}.meal-links .quiet{font-size:14px}.meal-links .library-link{padding:0 14px;font-size:14px}}
 @media(max-width:380px){.selectors{flex-wrap:wrap}.filter-control{min-width:40%}.meal-links .quiet,.meal-tools .filters button{font-size:13px}.train-actions{width:100%}.meal-links .library-link{padding:0 11px}.plate .meal-actions .black,.plate .meal-actions .outline{padding:0 14px}.meal-tools .filters button{padding:0 4px}}
+
+/* Equipment shortcuts and previews of the three scheduled lifts */
+.gear-shortcut,.gear-shortcut>div,.focus-lifts{display:flex;align-items:center}
+.gear-shortcut{justify-content:space-between;margin:0 0 18px;padding:9px 12px 9px 22px;gap:12px;background:#fff;border-radius:21px}
+.gear-shortcut b{font-size:16px;font-weight:580}
+.gear-shortcut>div{gap:6px;flex-wrap:wrap}
+.gear-shortcut button{font-size:14px;padding:0 23px;background:var(--paper);border-radius:14px}
+.gear-shortcut button[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.focus-lifts{justify-content:center;gap:8px;margin:24px auto 16px;align-items:flex-start}
+.focus-lifts button{flex-direction:column;gap:8px;min-width:0;flex:1;max-width:125px;font-size:13px;line-height:1.4;overflow-wrap:anywhere;color:#fff}
+.focus-lifts button .lift-thumb{width:100%;border-radius:20px}
+.result-row.lift-entry{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;padding-block:11px}
+.result-row.lift-entry .lift-thumb{border-radius:14px}
+@media(hover:hover){.gear-shortcut button:hover{background:#ecf6d7}.focus-lifts button:hover{transform:translateY(-3px)}}
+@media(max-width:760px){
+ .gear-shortcut{display:block;padding:12px 14px 14px;margin-bottom:13px}
+ .gear-shortcut b{display:block;font-size:14px;margin-bottom:8px}
+ .gear-shortcut>div{display:grid;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
+ .gear-shortcut button{font-size:13px;padding:0 3px;min-height:42px;border-radius:11px}
+ :lang(en) .gear-shortcut>div{grid-template-columns:repeat(2,1fr)}
+ .focus-lifts{margin:17px auto 12px;max-width:338px}
+ .focus-lifts button{font-size:12px}
+ .focus-lifts button .lift-thumb{border-radius:15px}
+ .result-row.lift-entry{gap:10px}
+}

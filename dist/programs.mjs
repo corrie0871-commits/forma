@@ -1,3 +1,5 @@
+import {goals,dayAt,weekKind} from './base.mjs';
+
 // The two focused movements are separated by a complementary movement.
 // Each following week rotates that complement across different muscle groups.
 export const programs={
@@ -51,7 +53,47 @@ export const programs={
   pair:['glutes','back','quads','chest']
  }
 };
-const equipment={body:['徒手','bodyweight'],band:['弹力带','resistance band'],dumbbell:['哑铃','dumbbells']};
+export const variants=[
+ {title:['基础组合','Foundations'],why:['从常用动作开始，配合其他部位一起练。','Start with familiar movements and a complementary muscle group.']},
+ {title:['交替组合','Alternating focus'],why:['轮换主练动作和辅助部位，让训练有不同的发力体验。','Rotate primary lifts and supporting muscles for a different mix of exercises.']},
+ {title:['变化组合','Fresh mix'],why:['换一种动作搭配，保留相同的训练时长和恢复安排。','Try another combination while keeping your usual timing and recovery days.']}
+];
+// Use the same calendar and muscle targets in the preview, player and API.
+export function sessionPosition(s,day){
+ const start=s.anchor||day,days=Math.max(0,(Date.parse(day)-Date.parse(start))/86400000);
+ const week=Array.from({length:7},(_,i)=>weekKind(s,dayAt(start,i))==='strength');
+ const slot=week.slice(0,days%7).filter(Boolean).length;
+ const cycle=Math.floor(days/7);
+ return {index:cycle*week.filter(Boolean).length+slot,slot,cycle};
+}
+const lower=['quads','glutes','hamstrings','calves'];
+const upper=['chest','back','shoulders','arms'];
+const firstLower=[...lower,'glutes','quads','hamstrings'];
+const firstUpper=[...upper,'back','chest'];
+const third=['back','core','chest','back','shoulders','core','arms'];
+export function strengthGroups(s,{index,slot,cycle},gear=s.gear){
+ const v=s.variant??0,focus=Object.hasOwn(programs,s.focus)&&s.focus!=='full'?s.focus:null;
+ if(focus){
+  if(slot===1){
+   const legs=lower.includes(focus),middle=focus==='core';
+   const other=legs?upper:lower;
+   return [focus,other[(cycle+v)%other.length],middle?upper[(cycle+v)%upper.length]:'core'];
+  }
+  const pair=programs[focus].pair;
+  return [focus,pair[(cycle+v+Number(slot>0))%pair.length],focus];
+ }
+ const ordinal=index+(s.goal===goals[1]?1:s.goal===goals[2]?2:0);
+ const target=[firstLower[ordinal%firstLower.length],firstUpper[ordinal%firstUpper.length],third[ordinal%third.length]];
+ if(gear==='dumbbell'&&index===0){target[2]='hamstrings';if(target[0]==='hamstrings')target[0]='quads'}
+ if(gear==='band'&&index===0){target[2]='back';if(target[1]==='back')target[1]='chest'}
+ if(target[2]===target[0]||target[2]===target[1])target[2]=['core','back','chest','glutes'].find(k=>!target.slice(0,2).includes(k));
+ if(!v)return target;
+ // Each full-body variant has a distinct lower-body anchor and upper-body pair.
+ const lowerOptions=lower.filter(k=>!target.includes(k));
+ const upperOptions=upper.filter(k=>k!==target[1]);
+ return [lowerOptions[v-1],upperOptions[(cycle+v-1)%upperOptions.length],'core'];
+}
+const equipment={body:['徒手','bodyweight'],band:['弹力带','resistance band'],dumbbell:['哑铃','dumbbells'],gym:['健身房器械','gym equipment']};
 export function programCopy(s,days){
  const {title,why}=programs[s.focus];
  const gear=equipment[s.gear]||equipment.body;
@@ -69,5 +111,5 @@ export function programCopy(s,days){
   plan.easier||plan.completed&&s.effort==='有些吃力'?
   ['上次感觉吃力，先减少组数或次数。力量日之间可完全休息，动作稳定后再进阶。','Your last session felt hard. Reduce sets or reps, rest between strength days and build back up when your form is steady.']:
   ['力量日之间可以休息。连续两次力量训练都轻松、动作也稳定时，每组可多试 1 次。','Rest between strength days. If two strength sessions feel easy and your form is steady, try one extra rep per set.'];
- return {title:[...title],why:reason,tip,days};
+ return {title:[...title],why:reason,tip,days,variant:s.variant??0};
 }

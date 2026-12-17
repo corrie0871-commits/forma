@@ -19,7 +19,8 @@ test('all nine groups have at least three entry-level bodyweight lifts with orig
  for(const i of [0,1])assert.equal(new Set(all.map(m=>m.name[i])).size,all.length);
  for(const m of all){
   assert.ok(groups[m.group]&&['new','regular'].includes(m.level));
-  assert.ok(['body','band','dumbbell'].includes(m.gear));
+  assert.ok(['body','band','dumbbell','gym'].includes(m.gear));
+  if(m.gear==='gym')assert.ok(typeof m.equipment==='string'&&m.equipment.length>0);
   assert.equal(typeof m.side,'boolean');
   assert.equal(m.steps.length,3);
   assert.ok([m.name,m.muscles,m.avoid,m.easier,...m.steps].every(pair));
@@ -28,7 +29,7 @@ test('all nine groups have at least three entry-level bodyweight lifts with orig
 
 test('automatic strength days honour focus and cycle through all remaining alternatives without duplicates',()=>{
  for(const goal of goals)for(const focus of ['full',...Object.keys(groups)])
- for(const gear of ['body','band','dumbbell'])for(const level of ['new','regular']){
+ for(const gear of ['body','band','dumbbell','gym'])for(const level of ['new','regular']){
   const s={...profile,goal,focus,gear,level};
   const allowed=availableLifts(gear,level);
   const seen=new Set();
@@ -140,4 +141,25 @@ test('weekly preview keeps logged choices and skips collisions even when tomorro
   assert.deepEqual(nextMenu(selected),[1,2,2]);assert.deepEqual(selected,original);
   for(const ids of result)ids.forEach((id,i)=>assert.ok(mealPool(s,i).includes(id)));
  }
+});
+
+test('every strength lift has a plain-language cue, thumbnail and equipment metadata',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const {cues}=await import('../dist/quick-cues.mjs');
+ const {equipmentName}=await import('../dist/gear.mjs');
+ const css=await readFile(new URL('../dist/lifts.css',import.meta.url),'utf8');
+ assert.deepEqual(Object.keys(cues).sort(),Object.keys(movements).sort());
+ assert.equal(Object.keys(movements).length,116);
+ const total=Object.values(movements);
+ assert.equal(total.filter(m=>m.gear==='gym').length,48);
+ for(const k of Object.keys(groups)){
+  const lifts=total.filter(m=>m.group===k);
+  assert.ok(lifts.length>=12&&lifts.length<=13);
+  assert.ok(lifts.filter(m=>m.gear==='gym'&&m.level==='new').length>=3);
+ }
+ for(const [key,m] of Object.entries(movements)){
+  assert.ok(pair(cues[key]),key);assert.ok(equipmentName(m)&&equipmentName(m,true));
+  assert.ok(css.includes('[data-lift-thumb="'+key+'"]'));
+ }
+ assert.ok(movements.bridge.aliases.includes('仰卧臀桥'));
 });

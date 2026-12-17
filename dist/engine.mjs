@@ -1,9 +1,9 @@
-import {goals,efforts,dayAt,weekKind,resetDay} from './base.mjs';
-import {programs,programCopy} from './programs.mjs';
+import {goals,efforts,dayAt,weekKind,resetDay,eligibleLift,upcomingMoves} from './base.mjs';
+import {programs,programCopy,variants,strengthGroups,sessionPosition} from './programs.mjs';
 import {movements,groups} from './movements.mjs';
 import {recipes} from './recipes.mjs';
 export * from './base.mjs';
-export {movements,groups,recipes};
+export {movements,groups,recipes,variants};
 export const exercises={
  warm:['轻松踏步热身','Warm-up march','从慢走开始，双臂自然摆动，逐渐加大步幅。','Start slowly, swing your arms and gradually lengthen your stride.'],
  roll:['肩部绕环与慢走','Shoulder circles & walk','小幅向后绕肩，放松颈部，再慢慢走动。','Make small backward circles, relax your neck and walk slowly.'],
@@ -30,8 +30,7 @@ const warmups=['warm','roll','heel','touch','swing','reach'];
 const cooldowns=['cool','release','breathe','ankle','slow'];
 const light=['walk','side','march','shift','sway','stepback','knee'];
 const liftKeys=Object.keys(movements);
-const available=(m,gear,level)=>(m.gear==='body'||m.gear===gear)&&(level==='regular'||m.level==='new');
-export const availableLifts=(gear,level)=>liftKeys.filter(key=>available(movements[key],gear,level));
+export const availableLifts=(gear,level)=>liftKeys.filter(key=>eligibleLift(movements[key],gear,level));
 const rotate=(list,k)=>list.slice(k%list.length).concat(list.slice(0,k%list.length));
 // A session can only replace a block with another movement appropriate to that phase.
 export function candidates(p,i){
@@ -48,62 +47,63 @@ export function nextMove(p,i){
  const pool=same.length>=2?same:all;
  return pool[(pool.indexOf(current)+1)%pool.length];
 }
-// Count scheduled strength sessions, not elapsed calendar days. This also works for
-// people who train only twice a week and have no completed history on file.
-function sessionPosition(s,day){
- const start=s.anchor||day,days=Math.max(0,(Date.parse(day)-Date.parse(start))/86400000);
- const week=Array.from({length:7},(_,i)=>weekKind(s,dayAt(start,i))==='strength');
- const slot=week.slice(0,days%7).filter(Boolean).length;
- const cycle=Math.floor(days/7);
- return {index:cycle*week.filter(Boolean).length+slot,slot,cycle};
-}
-const lower=['quads','glutes','hamstrings','calves','glutes','quads','hamstrings'];
-const upper=['chest','back','shoulders','arms','back','chest'];
-const third=['back','core','chest','back','shoulders','core','arms'];
 // Prefer distinct movement patterns when two lifts target the same group.
 const patterns=[
- ['chair','squat','goblet','loopsquat'],['bridge','loadedbridge'],['abduction','clam','loopclam','loopstep'],
- ['hinge','staggerhinge','bandhinge','dumbbell'],['legcurl','bandcurl'],
- ['calf','singlecalf','loadedcalf'],['seatcalf','bentcalf','seatedload'],
- ['push','incline','kneepush'],['floorpress','squeezepress','bandpress'],
- ['dumbrow','bandrow','proneelbow'],['band','reversefly','pronew'],
- ['overhead','shoulderpress'],['selfcurl','curl','hammer','bandbiceps'],
- ['selfextend','walltriceps','triceps'],['birddog','quadruped'],['deadbug','heelglide']
+ ['chair','squat','goblet','loopsquat','hacksquat','smithsquat'],['legpress','singlepress'],['legextension','kneeextend'],['split','dbsplit'],
+ ['bridge','loadedbridge','barhip','hipmachine'],['abduction','clam','loopclam','loopstep','hipout'],['glutekick','cablekick','kickback'],
+ ['hinge','staggerhinge','bandhinge','dumbbell','dbleg','barrdl','cablepull'],['legcurl','bandcurl','lyingcurl','standingcurl','seatedcurl'],
+ ['calf','singlecalf','loadedcalf','standingcalf','smithcalf','dbone'],['seatcalf','bentcalf','seatedload','calfmachine'],['calfpress','singlepresscalf'],
+ ['push','incline','kneepush'],['floorpress','squeezepress','bandpress','chestpress','inclinepress','dbbench','benchpress'],['pecdeck','cablefly'],
+ ['dumbrow','bandrow','proneelbow','machinerow','cablerow','barrow'],['band','reversefly','pronew'],['pulldown','assistpull'],
+ ['overhead','shoulderpress','machineohp'],['machinelateral','cablelateral','lateralraise'],['reversepec','facepull'],
+ ['selfcurl','curl','hammer','bandbiceps','preachercurl','cablecurl','barcurl','dbconcentration'],
+ ['selfextend','walltriceps','triceps','tricepmachine','ropepush'],['birddog','quadruped'],['deadbug','heelglide'],
+ ['cablecrunch','ballcrunch','abmachine']
 ];
 const pattern=new Map(patterns.flatMap((list,i)=>list.map(id=>[id,i])));
-function strengthSlots(s,gear,level,{index,slot,cycle},recent){
+function strengthSlots(s,gear,level,position,recent){
+ const {index}=position,variant=s.variant??0;
  const pool=availableLifts(gear,level);
  const focus=Object.hasOwn(groups,s.focus)?s.focus:null;
- const ordinal=index+(s.goal===goals[1]?1:s.goal===goals[2]?2:0);
- const target=[lower[ordinal%lower.length],upper[ordinal%upper.length],third[ordinal%third.length]];
- if(focus){
-  if(slot===1){
-   // The middle session keeps one focus lift, then crosses body regions.
-   const legs=lower.includes(focus),arms=upper.includes(focus);
-   const opposite=legs?upper[cycle%upper.length]:lower[cycle%lower.length];
-   target.splice(0,3,focus,opposite,legs||arms?'core':upper[cycle%upper.length]);
-  }else{
-   const pair=programs[focus].pair;
-   target.splice(0,3,focus,pair[(cycle+Number(slot>0))%pair.length],focus);
-  }
- }else{
-  if(gear==='dumbbell'&&index===0){target[2]='hamstrings';if(target[0]==='hamstrings')target[0]='quads'}
-  if(gear==='band'&&index===0){target[2]='back';if(target[1]==='back')target[1]='chest'}
-  if(target[2]===target[0]||target[2]===target[1])target[2]=['core','back','chest','glutes'].find(k=>!target.slice(0,2).includes(k));
- }
+ const target=strengthGroups(s,position,gear);
  const last=new Set(recent.find(r=>r.workoutKind==='strength'&&r.moveIds)?.moveIds||[]);
- const chosen=[];
- for(const [i,g] of target.entries()){
-  const choices=pool.filter(k=>movements[k].group===g&&!chosen.includes(k));
-  const first=chosen.find(k=>movements[k].group===g);
-  const varied=first?choices.filter(k=>!pattern.has(first)||pattern.get(k)!==pattern.get(first)):choices;
-  const order=rotate(varied.length?varied:choices,index+(focus?i:0));
-  const withGear=order.filter(k=>movements[k].gear===gear);
-  const preferGear=gear!=='body'&&!chosen.some(k=>movements[k].gear===gear)&&withGear.length;
-  const ranked=preferGear?withGear:order;
-  const id=i===2&&index===0&&!focus&&gear!=='body'?gear:ranked.find(k=>!last.has(k))||ranked[0];
-  chosen.push(id);
+ const options=group=>pool.filter(key=>movements[key].group===group);
+ const preferred=keys=>{
+  const matching=keys.filter(k=>movements[k].gear===gear);
+  return matching.length?matching:keys;
+ };
+ const select=(group,i)=>{
+  const keys=preferred(options(group));
+  const order=rotate(keys,index+i);
+  const fresh=order.filter(k=>!last.has(k));
+  const ranked=[...fresh,...order.filter(k=>last.has(k))];
+  return ranked[variant%ranked.length];
+ };
+ const chosen=target.map((group,i)=>select(group,focus?i:0));
+ if(target[0]===target[2]){
+  // Choose pairs as units. Simply rotating twice can reverse the very same
+  // two exercises, or let a second slot steal the user's first choice.
+  const choices=options(target[0]),matched=preferred(choices);
+  const pairs=[];
+  for(let i=0;i<choices.length;i++)for(const b of choices.slice(i+1)){
+   const a=choices[i];
+   if(!matched.includes(a)&&!matched.includes(b))continue;
+   if(gear==='gym'&&matched.length>=2&&(!matched.includes(a)||!matched.includes(b)))continue;
+   const different=!pattern.has(a)||pattern.get(a)!==pattern.get(b);
+   const rank=Number(matched.includes(a))+Number(matched.includes(b));
+   const repeats=Number(last.has(a))+Number(last.has(b));
+   const keys=matched.includes(a)?[a,b]:[b,a];
+   pairs.push({keys,different,score:rank*4-repeats});
+  }
+  const varied=pairs.filter(pair=>pair.different);
+  const ranked=(varied.length?varied:pairs).sort((a,b)=>b.score-a.score);
+  const start=ranked.findIndex(pair=>pair.score!==ranked[0].score);
+  const top=rotate(ranked.slice(0,start<0?ranked.length:start),index);
+  const order=top.concat(ranked.slice(top.length));
+  const pair=order[variant%order.length];
+  chosen[0]=pair.keys[0];chosen[2]=pair.keys[1];
  }
+ if(!variant&&index===0&&!focus&&['band','dumbbell'].includes(gear))chosen[2]=gear;
  return chosen;
 }
 // Keep an in-progress session made on 0.4 intact across the upgrade.
@@ -133,15 +133,22 @@ export function buildPlan(s,day,history=[]){
  const sets=mins===15||easier?1:mins===35&&level==='regular'?3:2;
  const reps=(level==='regular'?10:8)+(progress?1:0)-(easier?2:0);
  const lengths={15:[3,3,3,3,3],25:[5,5,6,5,4],35:[5,8,8,9,5]};
- const legacy=!s.moveIds&&(s.steps||s.swaps)&&(!s.focus||s.focus==='full');
+ const legacy=!s.moveIds&&!s.variant&&s.gear!=='gym'&&!s.moveSchedule?.[day]&&(s.steps||s.swaps)&&(!s.focus||s.focus==='full');
  const session=sessionPosition(s,day);
  const defaults=legacy?legacyBlocks(s,kind,gear,elapsed,recent):[
-   warmups[session.index%warmups.length],
+   warmups[(session.index+(s.variant||0))%warmups.length],
    ...(kind==='strength'?strengthSlots(s,gear,level,session,recent):rotate(kind==='walk'?['walk','pace','side','march','knee','stepback']:light,elapsed).slice(0,3)),
-   cooldowns[session.index%cooldowns.length]
+   cooldowns[(session.index+(s.variant||0))%cooldowns.length]
  ];
  const used=new Set();
  const allowed=kind==='strength'?availableLifts(gear,level):kind==='walk'?[...light,'pace']:light;
+ const saved=s.moveSchedule?.[day];
+ // Recheck every date at use time. Temporary limits can make a saved exercise
+ // unsuitable even when it was valid at selection time.
+ if(kind==='strength'&&!s.moveIds&&Array.isArray(saved)&&saved.length===3&&new Set(saved).size===3&&
+  saved.every((key,i)=>allowed.includes(key)&&movements[key].group===movements[defaults[i+1]]?.group)){
+  defaults.splice(1,3,...saved);
+ }
  plan.moves=defaults.map((fallback,i)=>{
   let valid=i===0?warmups:i===4?cooldowns:allowed;
   const old=s.moveIds?.[i]||fallback;
@@ -154,28 +161,89 @@ export function buildPlan(s,day,history=[]){
  });
  return plan;
 }
-// Preview and confirmation share one transition. A focus edit never moves an
-// existing schedule, lifts a pause, or rewrites a logged or non-strength day.
-export function applyRecommendation(s,day,focus=s.focus||'full'){
- if(typeof focus!=='string'||!Object.hasOwn(programs,focus))throw new RangeError('Unknown training focus');
- const next={...s,focus,configured:true,anchor:s.anchor||day};
- if(focus!==(s.focus||'full')&&!s.done?.includes('move')&&weekKind(next,day)==='strength'&&
-  s.ready!=='pause'&&s.ready!=='low'&&!s.adjusted){
-  delete next.moveIds;
-  next.steps=0;
-  next.swaps=0;
+const configFields=['goal','frequency','level','gear','focus','variant'];
+const editFields=new Set([...configFields,'minutes','diet','bodyOnly','short','ready','adjusted']);
+function dropToday(next){
+ delete next.moveIds;
+ next.steps=0;next.swaps=0;
+}
+function putSchedule(next,schedule){
+ if(schedule&&Object.keys(schedule).length)next.moveSchedule=schedule;
+ else delete next.moveSchedule;
+}
+// Immutable drafts let the UI request confirmation without partially saving an
+// edit. Changing a profile never silently changes an existing day's readiness.
+export function updatePreferences(s,day,patch){
+ const next={...s,configured:true,anchor:s.anchor||day};
+ for(const [k,value] of Object.entries(patch)){
+  if(!editFields.has(k))throw new RangeError('Unknown preference');
+  next[k]=value;
  }
+ if(next.focus!==undefined&&(typeof next.focus!=='string'||!Object.hasOwn(programs,next.focus)))throw new RangeError('Unknown training focus');
+ if(next.variant!==undefined&&![0,1,2].includes(next.variant))throw new RangeError('Unknown plan variant');
+ if(next.gear!==undefined&&!['body','band','dumbbell','gym'].includes(next.gear))throw new RangeError('Unknown equipment');
+ const defaults={variant:0,focus:'full',adjusted:false,bodyOnly:false,short:false,ready:'good'};
+ const different=k=>(s[k]??defaults[k])!==(next[k]??defaults[k]);
+ const changed=configFields.some(different);
+ const current=weekKind(s,day),newKind=weekKind(next,day);
+ const protection=s.ready==='pause'||s.ready==='low'||s.adjusted;
+ const movingToNewSession=changed&&(newKind!==current||current==='strength')&&!protection;
+ const editedToday=['ready','adjusted','bodyOnly','short','minutes'].some(different);
+ const schedule=upcomingMoves(s.moveSchedule,day);
+ if(changed)putSchedule(next);
+ else putSchedule(next,schedule);
+ if(!s.done?.includes('move')&&(movingToNewSession||editedToday)){
+  dropToday(next);
+  if(different('bodyOnly')&&schedule?.[day]&&!changed){
+   delete schedule[day];putSchedule(next,schedule);
+  }
+ }
+ if(different('diet'))next.menu=[0,0,0];
  return next;
 }
-export function recommend(s,day,history=[],focus=s.focus||'full'){
- const current=applyRecommendation(s,day,focus);
- const later=resetDay(current);
+export function requiresPlanConfirmation(before,next){
+ if(!before.done?.includes('move')){
+  if(before.steps&&(before.steps&next.steps)!==before.steps)return true;
+  const hadChoices=before.swaps||before.moveIds?.some(Boolean);
+  const changed=configFields.some(k=>before[k]!==next[k]&&!(k==='variant'&&!before[k]&&!next[k]));
+  if(hadChoices&&!next.steps&&!next.swaps&&(!next.moveIds?.some(Boolean)||changed))return true;
+ }
+ return Object.keys(before.moveSchedule||{}).some(day=>!next.moveSchedule?.[day]);
+}
+export function applyRecommendation(s,day,focus=s.focus||'full',variant=s.variant??0){
+ const patch={focus};
+ // Keep legacy records sparse when the user has not chosen another variant.
+ if(s.variant!==undefined||variant!==0)patch.variant=variant;
+ return updatePreferences(s,day,patch);
+}
+export function recommend(s,day,history=[],focus=s.focus||'full',variant=s.variant??0){
+ const current=applyRecommendation(s,day,focus,variant);
  const relevant=history.filter(r=>r.day<=day);
  const days=Array.from({length:7},(_,i)=>{
   const date=dayAt(day,i);
-  return {day:date,plan:buildPlan(i?later:current,date,relevant)};
+  return {day:date,plan:buildPlan(i?resetDay(current,date):current,date,relevant)};
  });
  return programCopy(current,days);
+}
+export function planAlternatives(plan,slot){
+ if(plan.kind!=='strength'||plan.paused||plan.completed||![1,2,3].includes(slot))return [];
+ const current=plan.moves[slot]?.key,group=movements[current]?.group;
+ if(!group)return [];
+ return candidates(plan,slot).filter(k=>k!==current&&movements[k].group===group)
+  .sort((a,b)=>Number(movements[b].gear===plan.gear)-Number(movements[a].gear===plan.gear));
+}
+export function replacePlannedMove(s,day,history,date,slot,key){
+ const {days}=recommend(s,day,history);
+ const plan=days.find(d=>d.day===date)?.plan;
+ if(!plan||!planAlternatives(plan,slot).includes(key))throw new RangeError('Exercise is unavailable for this day or slot');
+ const next=applyRecommendation(s,day);
+ const updated=plan.moves.map((m,i)=>i===slot?key:m.key);
+ const schedule={...next.moveSchedule};
+ if(date===day){
+  next.moveIds=updated;next.swaps=0;delete schedule[date];
+ }else schedule[date]=updated.slice(1,4);
+ putSchedule(next,schedule);
+ return next;
 }
 // Legacy ids 0–11 retain their original meal and slot. Every slot has its own
 // independent, full-length cycle. An offset is always relative to today's base.

@@ -15,6 +15,22 @@
 // Gait: https://pmc.ncbi.nlm.nih.gov/articles/PMC4423744/
 // Technique: https://www.nhs.uk/live-well/exercise/strength-exercises/
 // Exercise classification: https://www.acefitness.org/resources/everyone/exercise-library/
+//
+// Gym variants share joint actions with their free-weight or bodyweight counterparts.
+// Sources below support those patterns. Exact machine paths, grips and individual
+// anatomy can alter recruitment. These are selected regions, not an exhaustive list.
+// Leg press: https://pmc.ncbi.nlm.nih.gov/articles/PMC7369968/
+// Squats and hip thrusts: https://pmc.ncbi.nlm.nih.gov/articles/PMC7039033/
+// Knee curls: https://pubmed.ncbi.nlm.nih.gov/31469769/
+// Romanian deadlift and cable pull-through: https://pmc.ncbi.nlm.nih.gov/articles/PMC10124728/
+// Horizontal presses: https://pubmed.ncbi.nlm.nih.gov/37229415/
+// Pulldowns and rows: https://pubmed.ncbi.nlm.nih.gov/42647355/
+// Straight-arm pulldown: https://www.mdpi.com/2076-3417/12/21/11138
+// Shoulder raises: https://pubmed.ncbi.nlm.nih.gov/40692697/ and https://pmc.ncbi.nlm.nih.gov/articles/PMC7706677/
+// Spinal flexion and hip flexion: https://pubmed.ncbi.nlm.nih.gov/12937449/ and https://pubmed.ncbi.nlm.nih.gov/39518756/
+// Ball and machine crunches: https://pubmed.ncbi.nlm.nih.gov/22893857/
+// Side bending and rotation: https://pmc.ncbi.nlm.nih.gov/articles/PMC8913712/
+// Anti-rotation: https://www.acefitness.org/resources/pros/expert-articles/5625/7-exercises-to-create-an-anti-rotation-progression-sequence/
 
 export const muscleLabels = {
   deltFront: ['三角肌前束', 'Anterior deltoid'],
@@ -61,6 +77,12 @@ export const anatomy = {
   stepup: regions(['quads', 'gluteMax'], ['gluteMed', 'gastroc', 'soleus']),
   goblet: regions(['quads', 'gluteMax'], ['adductors', 'erectors', 'abs']),
   loopsquat: regions(['quads', 'gluteMax'], ['gluteMed', 'soleus']),
+  legpress: regions(['quads', 'gluteMax'], ['hamstrings', 'gastroc']),
+  legextension: regions(['quads']),
+  singlepress: regions(['quads', 'gluteMax'], ['hamstrings', 'gastroc']),
+  hacksquat: regions(['quads', 'gluteMax'], ['adductors', 'soleus']),
+  smithsquat: regions(['quads', 'gluteMax'], ['adductors', 'erectors', 'soleus']),
+  dbsplit: regions(['quads', 'gluteMax'], ['gluteMed', 'adductors']),
 
   // Hip extension, abduction and external rotation.
   bridge: regions(['gluteMax'], ['hamstrings', 'deepCore']),
@@ -70,6 +92,12 @@ export const anatomy = {
   loadedbridge: regions(['gluteMax'], ['hamstrings', 'deepCore']),
   loopstep: regions(['gluteMed'], ['gluteMax', 'quads']),
   loopclam: regions(['gluteMed'], ['gluteMax']),
+  hipmachine: regions(['gluteMax'], ['hamstrings', 'quads']),
+  hipout: regions(['gluteMed'], ['gluteMax']),
+  glutekick: regions(['gluteMax'], ['hamstrings']),
+  cablekick: regions(['gluteMax'], ['hamstrings', 'gluteMed']),
+  barhip: regions(['gluteMax'], ['hamstrings', 'quads']),
+  kbsumo: regions(['gluteMax', 'quads'], ['adductors', 'erectors', 'forearms']),
 
   // Hinges use the hip extensors. Curls use the knee flexors instead.
   hinge: regions(['hamstrings', 'gluteMax'], ['erectors']),
@@ -79,6 +107,13 @@ export const anatomy = {
   dumbbell: regions(['hamstrings', 'gluteMax'], ['erectors', 'forearms']),
   bandhinge: regions(['hamstrings', 'gluteMax'], ['erectors']),
   bandcurl: regions(['hamstrings'], ['gastroc']),
+  seatedcurl: regions(['hamstrings'], ['gastroc']),
+  lyingcurl: regions(['hamstrings'], ['gastroc']),
+  standingcurl: regions(['hamstrings'], ['gastroc']),
+  barrdl: regions(['hamstrings', 'gluteMax'], ['erectors', 'forearms']),
+  cablepull: regions(['hamstrings', 'gluteMax'], ['erectors']),
+  // The model carries the dumbbell opposite the highlighted stance leg.
+  dbleg: regions(['hamstrings', 'gluteMax'], ['gluteMed', 'erectors']),
 
   // Flexing the knee shortens the gastrocnemius. The soleus acts in both positions.
   calf: regions(['gastroc', 'soleus']),
@@ -87,6 +122,13 @@ export const anatomy = {
   singlecalf: regions(['gastroc', 'soleus'], ['gluteMed']),
   loadedcalf: regions(['gastroc', 'soleus'], ['forearms']),
   seatedload: regions(['soleus'], ['gastroc']),
+  // A seated leg press keeps the knees nearly extended, unlike a seated calf machine.
+  calfpress: regions(['gastroc', 'soleus']),
+  calfmachine: regions(['soleus'], ['gastroc']),
+  standingcalf: regions(['gastroc', 'soleus']),
+  smithcalf: regions(['gastroc', 'soleus']),
+  dbone: regions(['gastroc', 'soleus'], ['gluteMed', 'forearms']),
+  singlepresscalf: regions(['gastroc', 'soleus']),
 
   // Horizontal presses. A static palm squeeze does not extend the elbow.
   push: regions(['pecs'], ['triceps', 'deltFront', 'serratus']),
@@ -96,6 +138,12 @@ export const anatomy = {
   floorpress: regions(['pecs'], ['triceps', 'deltFront']),
   squeezepress: regions(['pecs'], ['triceps', 'deltFront']),
   bandpress: regions(['pecs'], ['triceps', 'deltFront', 'serratus']),
+  chestpress: regions(['pecs'], ['triceps', 'deltFront']),
+  pecdeck: regions(['pecs'], ['deltFront']),
+  inclinepress: regions(['pecs'], ['deltFront', 'triceps']),
+  dbbench: regions(['pecs'], ['triceps', 'deltFront']),
+  benchpress: regions(['pecs'], ['triceps', 'deltFront']),
+  cablefly: regions(['pecs'], ['deltFront', 'serratus']),
 
   // "row" is the original unloaded scapular squeeze, not a resisted arm row.
   row: regions(['rhomboids', 'trapsMid']),
@@ -105,6 +153,13 @@ export const anatomy = {
   reversefly: regions(['deltRear'], ['trapsMid', 'rhomboids']),
   band: regions(['trapsMid', 'rhomboids', 'deltRear'], ['externalRotators']),
   bandrow: regions(['lats', 'rhomboids'], ['trapsMid', 'deltRear', 'biceps']),
+  pulldown: regions(['lats'], ['biceps', 'brachialis', 'trapsLower']),
+  machinerow: regions(['lats', 'rhomboids'], ['trapsMid', 'deltRear', 'biceps']),
+  cablerow: regions(['lats', 'rhomboids'], ['trapsMid', 'deltRear', 'biceps']),
+  assistpull: regions(['lats'], ['biceps', 'brachialis', 'trapsLower', 'forearms']),
+  // Shoulder extension with the elbow angle held steady.
+  straightpull: regions(['lats'], ['deltRear', 'triceps']),
+  barrow: regions(['lats', 'rhomboids'], ['trapsMid', 'deltRear', 'biceps', 'erectors']),
 
   // Distinguish humeral flexion, abduction, external rotation and scapular motion.
   wallslide: regions(['serratus'], ['trapsLower', 'trapsUpper', 'deltFront']),
@@ -114,6 +169,12 @@ export const anatomy = {
   lateralraise: regions(['deltMid'], ['supraspinatus', 'trapsUpper', 'serratus']),
   externalrotation: regions(['externalRotators'], ['deltRear']),
   bandraise: regions(['deltFront'], ['pecs', 'serratus']),
+  machineohp: regions(['deltFront', 'deltMid'], ['triceps', 'serratus', 'trapsUpper']),
+  machinelateral: regions(['deltMid'], ['supraspinatus', 'trapsUpper', 'serratus']),
+  reversepec: regions(['deltRear'], ['trapsMid', 'rhomboids']),
+  cablelateral: regions(['deltMid'], ['supraspinatus', 'trapsUpper', 'serratus']),
+  facepull: regions(['deltRear', 'trapsMid'], ['rhomboids', 'externalRotators', 'biceps']),
+  dbfront: regions(['deltFront'], ['pecs', 'serratus']),
 
   // In the hammer curl the forearm overlay represents the brachioradialis.
   selfcurl: regions(['biceps', 'brachialis'], ['forearms']),
@@ -123,6 +184,12 @@ export const anatomy = {
   triceps: regions(['triceps'], ['deltRear']),
   hammer: regions(['brachialis', 'forearms'], ['biceps']),
   bandbiceps: regions(['biceps', 'brachialis'], ['forearms']),
+  preachercurl: regions(['biceps', 'brachialis'], ['forearms']),
+  tricepmachine: regions(['triceps'], ['pecs', 'deltFront']),
+  ropepush: regions(['triceps'], ['forearms']),
+  cablecurl: regions(['biceps', 'brachialis'], ['forearms']),
+  barcurl: regions(['biceps', 'brachialis'], ['forearms']),
+  dbconcentration: regions(['biceps', 'brachialis'], ['forearms']),
 
   // Stabilization is the task, even where a limb is visibly moving.
   heelglide: regions(['deepCore', 'obliques'], ['abs', 'hipFlexors']),
@@ -132,6 +199,15 @@ export const anatomy = {
   deadbug: regions(['abs', 'deepCore', 'obliques'], ['hipFlexors']),
   suitcasemarch: regions(['obliques'], ['erectors', 'gluteMed', 'hipFlexors', 'forearms']),
   loopmarch: regions(['deepCore', 'obliques'], ['hipFlexors', 'gluteMed']),
+  abmachine: regions(['abs'], ['obliques']),
+  pallof: regions(['obliques', 'deepCore'], ['abs', 'gluteMed']),
+  cablecrunch: regions(['abs'], ['obliques']),
+  // In a supported knee raise, the hip flexors raise the thighs. The abs control
+  // the pelvis and can curl it at the top. Neither action isolates the lower abs.
+  chairraise: regions(['hipFlexors', 'abs'], ['obliques']),
+  ballcrunch: regions(['abs'], ['obliques', 'deepCore']),
+  // The deep quadratus lumborum is not represented by a dedicated surface patch.
+  dbside: regions(['obliques'], ['erectors']),
 
   // Walking, preparation and recovery: display as main and other moving areas
   // only. The colours do not imply a strengthening dose, energy use or intensity.

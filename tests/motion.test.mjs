@@ -8,7 +8,7 @@ import {count} from '../dist/figure-data.mjs';
 
 test('every workout has a changing skinned pose or isometric force cue and a bounded camera',()=>{
  const keys=Object.keys(exercises);
- assert.equal(keys.length,81);
+ assert.equal(keys.length,135);
  for(const key of keys){
   const {angle,elevation}=viewFor(key);
   assert.ok(duration(key)>1500);

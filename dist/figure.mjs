@@ -36,6 +36,9 @@ export function matrices(p){
  if(['chair','squat','loopsquat','goblet','stepup','split','hinge','dumbbell','staggerhinge','bandhinge','dumbrow','triceps','bandrow','reversefly'].includes(key)){
   M[0]=at(rX(p.angle*.64*rad),neutral,H);
  }
+ if(p.flex||['smithsquat','dbsplit','kbsumo','barrow','dbleg','barrdl','cablepull'].includes(key)){
+  M[0]=at(rX((p.flex?(p.angle-17*p.flex):p.angle*.56)*rad),neutral,H);
+ }
  const neck=[0,1.478,.006];M[2]=at(product(body,rX(p.head*rad)),neck,transform(M[1],neck));
  for(const l of limbs){
   const {s,shoulder,elbow,wrist,direction,hip,knee,foot,pitch,yaw}=l;
@@ -81,6 +84,8 @@ const materials={
  top:rgb(0x91a0aa),base:rgb(0x657988),shoes:rgb(0xd2dad6),sole:rgb(0x424d56),skin:rgb(0xb5babb),
  cap:rgb(0x343d42),seam:rgb(0x414f59),eyes:rgb(0x5c6260),support:rgb(0x566768),iron:rgb(0x404d52),metal:rgb(0x99aaad),mint:rgb(0xc9ed82),
  steel:rgb(0x778689),band:rgb(0xc6ed51),wall:rgb(0x48575a),pad:rgb(0x829389),force:rgb(0xcfef76),
+ frame:rgb(0x56636d),rubber:rgb(0x242d35),wire:rgb(0xe4ff8a),alloy:rgb(0xb8c4cc),
+ leather:rgb(0x224751),foam:rgb(0x274451),trim:rgb(0xa9cd53),ball:rgb(0x518e91),
  primary:rgb(0xff212e),secondary:rgb(0xff963e)
 };
 const sat=x=>Math.max(0,Math.min(1,x));
@@ -159,6 +164,8 @@ export {regionStats};
 // side-lying abduction and the planted foot in a supported single-leg raise.
 // Mirroring changes the whole scene including supports, masks and hand weights.
 const limbFocus={
+ singlepress:1,dbsplit:1,glutekick:1,cablekick:1,standingcurl:1,dbleg:-1,dbone:1,
+ singlepresscalf:1,cablelateral:1,dbconcentration:1,dbside:-1,
  kneeextend:1,split:1,stepup:1,abduction:1,kickback:1,clam:-1,loopclam:-1,
  legcurl:1,bandcurl:1,staggerhinge:1,singlecalf:-1,seatedload:1,dumbrow:1,
  bandraise:1,selfcurl:1,selfextend:1,triceps:1
@@ -227,11 +234,20 @@ function equipment(props){
     for(let y=lo;y<=hi;y+=.12)face([-w,y,z],[w,y,z],[w,y+.004,z],[-w,y+.004,z],materials.steel);
     continue;
    }
-   const corner=(x,y,z)=>add(p,[x*size[0],y*size[1],z*size[2]],.5);
+   const rot=obj.angle?rX(obj.angle*rad):identity;
+   const corner=(x,y,z)=>add(p,matVec(rot,[x*size[0],y*size[1],z*size[2]]),.5);
    for(const s of [1,-1]){
     face(corner(s,1,1),corner(s,-1,1),corner(s,-1,-1),corner(s,1,-1),col);
     face(corner(1,s,1),corner(-1,s,1),corner(-1,s,-1),corner(1,s,-1),col);
     face(corner(1,1,s),corner(1,-1,s),corner(-1,-1,s),corner(-1,1,s),col);
+   }
+  }else if(kind==='ball'){
+   const point=(i,j)=>{
+    const u=i*Math.PI/10,v=j*Math.PI/12;
+    return add(p,[Math.cos(u)*Math.sin(v),Math.cos(v),Math.sin(u)*Math.sin(v)],r);
+   };
+   for(let i=0;i<20;i++)for(let j=0;j<12;j++){
+    face(point(i,j),point(i+1,j),point(i+1,j+1),point(i,j+1),col);
    }
   }else{
    const axis=unit(sub(b,a)),u=unit(cross(axis,Math.abs(axis[0])>.88?Y:X)),v=cross(axis,u);
@@ -360,6 +376,16 @@ export function camera(key,azimuth,elevation,aspect,zoom=1,region=null){
  }else for(const phase of [0,.25,.5,.75]){
   const p=pose(key,phase);
   include(add(p.C,p.U,.236),.145);include(p.H,.16);
+  if(p.studio){
+   for(const o of p.props){
+    if(o.kind==='box'){
+     const rot=rX((o.angle||0)*rad);
+     for(const x of [-.5,.5])for(const y of [-.5,.5])for(const z of [-.5,.5])
+      include(add(o.p,matVec(rot,[x*o.size[0],y*o.size[1],z*o.size[2]])),0);
+    }else if(o.kind==='ball')include(o.p,o.r);
+    else{include(o.a,o.r);include(o.b,o.r)}
+   }
+  }
   for(const l of p.limbs){
    include(l.foot,.094);
    const pitch=l.pitch*rad;
@@ -376,7 +402,7 @@ export function renderer(canvas,key){
  const backend=gl?gpu(canvas,gl):software(canvas);
  canvas.dataset.renderer=gl?'webgl':'software';
  const obj={pos:new Float32Array(count*3),norm:new Float32Array(count*3),idx:tri,col:colors(key)};
- let prev,cam,active=null;
+ let prev,cam,active=null,prevKit,prevProps;
  return {
   render({phase,angle,elevation,zoom,region,mirrored=false}){
    const ratio=gl?Math.min(2,window.devicePixelRatio||1):Math.min(1,400/Math.max(1,canvas.clientWidth));
@@ -392,7 +418,13 @@ export function renderer(canvas,key){
    const p=region?pose('scaption',.165):pose(key,phase);
    skin(p,obj.pos);normals(obj.pos,tri,obj.norm);
    backend.start(cam);backend.draw(obj);
-   if(p.props.length){const kit=equipment(p.props);normals(kit.pos,kit.idx,kit.norm);backend.draw(kit)}
+   if(p.props.length){
+    const token=p.studio?p.t:null;
+    if(token===null||prevProps!==token){
+     prevKit=equipment(p.props);normals(prevKit.pos,prevKit.idx,prevKit.norm);prevProps=token;
+    }
+    backend.draw(prevKit);
+   }
    backend.finish();canvas.dataset.ready='true';
   },
   dispose(){backend.dispose();if(gl)gl.getExtension('WEBGL_lose_context')?.loseContext()}
