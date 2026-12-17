@@ -1,0 +1,138 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {groups,movements,recipes,availableLifts,buildPlan,candidates,nextMove,dayAt,
+  goals,fresh,resetDay,menuFor,mealPool,nextMenu,mealOffset,mealWeek} from '../dist/engine.mjs';
+
+const day='2026-12-31';
+const profile={...fresh(),anchor:day,configured:true};
+const ids=p=>p.moves.map(m=>m.key);
+const pair=a=>Array.isArray(a)&&a.length===2&&a.every(v=>typeof v==='string'&&v.trim().length>0);
+const diets={any:32,vegetarian:20,plant:11};
+
+test('all nine groups have at least three entry-level bodyweight lifts with original bilingual technique',()=>{
+ const all=Object.values(movements);
+ assert.equal(all.length,62);
+ assert.equal(Object.keys(groups).length,9);
+ for(const key of Object.keys(groups)){
+  assert.ok(availableLifts('body','new').filter(id=>movements[id].group===key).length>=3,key);
+ }
+ for(const i of [0,1])assert.equal(new Set(all.map(m=>m.name[i])).size,all.length);
+ for(const m of all){
+  assert.ok(groups[m.group]&&['new','regular'].includes(m.level));
+  assert.ok(['body','band','dumbbell'].includes(m.gear));
+  assert.equal(typeof m.side,'boolean');
+  assert.equal(m.steps.length,3);
+  assert.ok([m.name,m.muscles,m.avoid,m.easier,...m.steps].every(pair));
+ }
+});
+
+test('automatic strength days honour focus and allow at least three choices per slot without duplicates',()=>{
+ for(const goal of goals)for(const focus of ['full',...Object.keys(groups)])
+ for(const gear of ['body','band','dumbbell'])for(const level of ['new','regular']){
+  const s={...profile,goal,focus,gear,level};
+  const allowed=availableLifts(gear,level);
+  const seen=new Set();
+  for(let n=0;n<28;n++){
+   const p=buildPlan(s,dayAt(day,n));
+   if(p.kind!=='strength')continue;
+   assert.equal(new Set(ids(p)).size,5);
+   assert.ok(ids(p).slice(1,4).every(k=>allowed.includes(k)));
+   const targets=ids(p).slice(1,4).map(k=>movements[k].group);
+   assert.equal(new Set(targets).size,3);
+   if(focus!=='full')assert.ok(targets.includes(focus),[goal,focus,gear,n].join('/'));
+   seen.add(ids(p).join(','));
+   for(let i=1;i<=3;i++){
+    const group=targets[i-1],choices=candidates(p,i).filter(k=>movements[k].group===group);
+    const variants=new Set(),copy=structuredClone(p);
+    do{
+     variants.add(copy.moves[i].key);
+     copy.moves[i].key=nextMove(copy,i);
+    }while(!variants.has(copy.moves[i].key));
+    assert.ok(variants.size>=3);
+    assert.deepEqual(variants,new Set(choices));
+   }
+  }
+  assert.ok(seen.size>=6);
+ }
+});
+
+test('saved choices are stable, locked steps cannot be changed and equipment never defeats a safety override',()=>{
+ const s={...profile,gear:'dumbbell',focus:'glutes',level:'regular'};
+ const moveIds=ids(buildPlan(s,day));moveIds[1]='loadedbridge';
+ const saved={...s,moveIds,steps:2};
+ const p=buildPlan(saved,day);
+ assert.deepEqual(ids(p),moveIds);
+ assert.deepEqual(candidates(p,1),[]);
+ assert.equal(nextMove(p,1),undefined);
+ assert.ok(!candidates(p,0).includes('bridge'));
+ assert.ok(!candidates(p,4).includes('bridge'));
+ assert.ok(!candidates(p,2).includes('loadedbridge'));
+ assert.ok(ids(buildPlan({...saved,bodyOnly:true},day)).every(k=>!movements[k]||movements[k].gear==='body'));
+ assert.ok(!ids(buildPlan({...saved,ready:'low'},day)).some(k=>movements[k]));
+ assert.deepEqual(ids(buildPlan({...saved,ready:'pause'},day)),[]);
+ assert.equal(resetDay(saved).moveIds,undefined);assert.equal(resetDay(saved).focus,s.focus);
+ const legacy=buildPlan({...profile,goal:goals[2],steps:3},day);
+ assert.equal(legacy.moves[2].key,'side');
+ assert.deepEqual(ids(buildPlan({...profile,goal:goals[2],moveIds:ids(legacy),steps:3},day)),ids(legacy));
+});
+
+test('96 distinct bilingual recipes have portions, identifiers, method, timing and allergen notes',()=>{
+ assert.equal(recipes.length,96);
+ for(const i of [0,1])assert.equal(new Set(recipes.map(r=>r.name[i])).size,recipes.length);
+ for(const [id,r] of recipes.entries()){
+  assert.ok(r.minutes>0&&r.minutes<=60);
+  assert.ok(r.ingredients.length>=3&&r.ingredients.every(v=>v.length===4&&v.every(q=>q.trim())));
+  assert.ok(r.ingredients.some(v=>v[0]===r.protein[0]));
+  assert.equal(r.steps.length,4);
+  assert.ok([r.name,r.protein,...r.steps,r.allergens].every(pair));
+  assert.doesNotMatch(JSON.stringify(r),/undefined|with \.|用调味|。。/);
+  if(id<12)assert.equal(r.slot,Math.floor(id/4));
+  if(r.diet==='p')assert.doesNotMatch(r.ingredients.map(v=>v[0]).join(),/鸡蛋|鱼|虾|牛肉|猪肉|鸡肉|希腊酸奶|奶酪/);
+  if(r.ingredients.some(v=>v[0].includes('花生')))assert.match(r.allergens[0],/花生/);
+  if(r.ingredients.some(v=>v[0]==='鸡蛋'))assert.match(r.allergens[0],/蛋/);
+ }
+});
+
+test('32, 20 and 11 day cycles exhaust the matching catalogue once and vary staple and main protein each day',()=>{
+ for(const [diet,count] of Object.entries(diets)){
+  const s={...profile,diet};
+  const cycle=Array.from({length:count},(_,n)=>menuFor(s,dayAt(day,n)));
+  assert.deepEqual(menuFor(s,dayAt(day,count)),cycle[0]);
+  for(const meal of cycle){
+   const r=meal.map(k=>recipes[k]);
+   assert.equal(new Set(r.map(d=>d.ingredients[0][0])).size,3);
+   assert.equal(new Set(r.map(d=>d.protein[0].replace(/.*豆腐$/,'豆腐').replace(/.*[鱼虾].*/,'水产').replace(/.*豆乳.*/,'豆乳'))).size,3);
+  }
+  for(let i=0;i<3;i++){
+   const valid=recipes.flatMap((r,k)=>r.slot===i&&(diet==='any'||r.diet==='p'||diet==='vegetarian'&&r.diet==='v')?[k]:[]);
+   assert.equal(valid.length,count);
+   assert.deepEqual(new Set(mealPool(s,i)),new Set(valid));
+   assert.deepEqual(new Set(cycle.map(menu=>menu[i])),new Set(valid));
+   let state=s;
+   const used=new Set();
+   for(let n=0;n<count;n++){
+    const choice=menuFor(state,day);
+    used.add(choice[i]);
+    assert.equal(mealOffset(s,day,i,choice[i]),n);
+    for(let j=0;j<3;j++)if(i!==j)assert.equal(choice[j],cycle[0][j]);
+    state={...s,menu:nextMenu(state,i)};
+   }
+   assert.equal(used.size,count);
+  }
+ }
+ assert.equal(mealOffset({...profile,diet:'plant'},day,0,0),-1);
+});
+
+test('weekly preview keeps logged choices and skips collisions even when tomorrow’s entire menu is selected today',()=>{
+ for(const [diet,count] of Object.entries(diets))for(let n=0;n<count;n++){
+  const d=dayAt(day,n),s={...profile,diet};
+  const tomorrow=menuFor(s,dayAt(d,1));
+  const selected={...s,menu:nextMenu(s),meals:[tomorrow[0],-1,-1]};
+  const original=structuredClone(selected),result=mealWeek(selected,d);
+  assert.equal(result.length,7);assert.equal(new Set(result.flat()).size,21);
+  assert.deepEqual(result[0],tomorrow);
+  assert.deepEqual(result[1],menuFor(s,d));
+  assert.deepEqual(nextMenu(selected),[1,2,2]);assert.deepEqual(selected,original);
+  for(const ids of result)ids.forEach((id,i)=>assert.ok(mealPool(s,i).includes(id)));
+ }
+});

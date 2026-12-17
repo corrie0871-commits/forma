@@ -5,6 +5,7 @@ import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {createApp,validateState} from '../server/main.mjs';
+import {movements} from '../dist/movements.mjs';
 const origin='http://127.0.0.1:8787',key=randomBytes(32).toString('hex');
 async function fixture(t,extra={}){const app=createApp({dataKey:key,origin,dbPath:':memory:',aiBaseUrl:'',aiKey:'',aiModel:'',...extra});await new Promise(r=>app.server.listen(0,'127.0.0.1',r));t.after(()=>app.close());const url='http://127.0.0.1:'+app.server.address().port;return {...app,url,client:()=>{let cookie='',csrf='';return async(route,method='GET',body,headers={})=>{const res=await fetch(url+'/api/'+route,{method,headers:{Origin:origin,'Content-Type':'application/json',Cookie:cookie,'X-CSRF-Token':csrf,...headers},body:body?JSON.stringify(body):undefined});if(res.headers.get('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0];const data=await res.json();if(data.csrf)csrf=data.csrf;return {status:res.status,data,headers:res.headers}}}}}
 const registration=(username)=>({username,password:'secure-test-password-2026',adult:true,consent:true});
@@ -194,9 +195,9 @@ test('browser account queue and planner round-trip daily changes with version ch
  cloud.replace(user)
  const p={...fresh(),...user.state}
  assert.deepEqual(p,fresh())
- Object.assign(p,{configured:true,anchor:user.day,frequency:4,goal:goals[2],gear:'band',level:'regular',diet:'plant',minutes:'35',waist:'76.5',ready:'good'})
+ Object.assign(p,{configured:true,anchor:user.day,frequency:4,goal:goals[2],gear:'band',level:'regular',diet:'plant',minutes:'35',waist:'76.5',ready:'good',focus:'back'})
  const steps=buildPlan(p,user.day)
- Object.assign(p,{steps:31,swaps:3,sessionMinutes:steps.mins,workoutKind:steps.kind,effort:efforts[1],measured:true,done:['move']})
+ Object.assign(p,{moveIds:steps.moves.map(m=>m.key),steps:31,swaps:3,sessionMinutes:steps.mins,workoutKind:steps.kind,effort:efforts[1],measured:true,done:['move']})
  const first=cloud.push(p)
  Object.assign(p,{menu:[2,1,0],sleep:7.5,water:3})
  p.meals=menuFor(p,user.day)
@@ -237,4 +238,48 @@ test('startup refuses to mix keys on an existing database and leaves the origina
  const reopened=await fixture(t,{dbPath})
  const login=await reopened.client()('login','POST',account)
  assert.equal(login.status,200);assert.equal(login.data.username,account.username)
+})
+
+test('optional exercise choices and training focus round-trip, reject invalid keys and keep legacy swaps intact',async t=>{
+ let clock=new Date('2026-12-16T15:58:00Z')
+ const f=await fixture(t,{now:()=>clock}),client=f.client(),account=registration('choice_import')
+ const {state,version,day}=(await client('register','POST',account)).data
+ const push=(value,v=version)=>client('state','PUT',{state:value,version:v,day})
+ const legacy={...state,swaps:21,minutes:'25'}
+ assert.equal((await push(legacy)).status,200)
+ assert.deepEqual((await client('me')).data.state,legacy)
+ const v=version+1,moveIds=['warm','squat','','deadbug','cool']
+ const next={...legacy,moveIds,focus:'hamstrings',menu:[0,99,100],meals:[-1,0,100]}
+ for(const field of [
+  {focus:'FULL'},{focus:'unknown'},{focus:' chest'},{focus:null},{focus:['full']},{focus:{value:'full'}},
+  {moveIds:null},{moveIds:'warm'},{moveIds:{0:'warm',length:5}},{moveIds:[]},{moveIds:moveIds.slice(0,4)},
+  {moveIds:[...moveIds,'']},{moveID:moveIds},{moveIdsExtra:[]},{constructor:{}},JSON.parse('{"__proto__":{"focus":"core"}}'),
+  ...['WARM','warm ','warm\n','wárm','ｗａｒｍ','wa_rm','warm1','notamovement','constructor','__proto__','toString',
+   'x'.repeat(41),'../warm','<svg>',{},['warm'],1,true,null].map(key=>({moveIds:['','','','',key]}))
+ ]){
+  const result=await push({...next,...field},v)
+  assert.equal(result.status,400,JSON.stringify(field))
+ }
+ assert.throws(()=>validateState({...next,moveIds:new Array(5)}),e=>e.status===400)
+ assert.equal((await client('me')).data.version,v)
+ assert.deepEqual((await client('me')).data.state,legacy)
+ assert.equal(f.db.prepare("SELECT count(*) n FROM audit WHERE kind='state_updated'").get().n,1)
+ for(const focus of ['full','quads','glutes','hamstrings','calves','chest','back','shoulders','arms','core']){
+  assert.equal(validateState({...state,focus,moveIds:['','','','','']}).focus,focus)
+ }
+ for(const id of [...Object.keys(movements),'warm','roll','side','walk','march','release','cool','heel','touch','swing','reach','breathe','ankle','slow','stepback','knee','pace','shift','sway']){
+  assert.equal(validateState({...state,moveIds:['',id,'','','']}).moveIds[1],id)
+ }
+ assert.equal((await push(next,v)).status,200)
+ for(const {payload} of f.db.prepare('SELECT payload FROM records UNION ALL SELECT payload FROM daily').all()){
+  assert.doesNotMatch(payload,/moveIds|hamstrings|deadbug/)
+ }
+ await client('logout','POST')
+ assert.deepEqual((await client('login','POST',account)).data.state,next)
+ clock=new Date('2026-12-16T16:02:00Z')
+ const morning=(await client('me')).data
+ assert.deepEqual(morning.state,{...state,minutes:'25',focus:'hamstrings'})
+ assert.deepEqual(morning.history,[{...next,day}])
+ assert.deepEqual((await client('export')).data.history,morning.history)
+ assert.equal((await push(next,v+1)).status,409)
 })

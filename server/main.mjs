@@ -1,4 +1,5 @@
 import {events} from '../dist/metrics-labels.mjs';
+import {movements} from '../dist/movements.mjs';
 import http from 'node:http';
 import {setupOAuth} from './oauth.mjs';
 import {DatabaseSync} from 'node:sqlite';
@@ -13,9 +14,15 @@ const fail=(code,message)=>Object.assign(new Error(message),{status:code});
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const token=()=>randomBytes(32).toString('base64url');
 export const goals=['提升力量与线条','建立规律运动习惯','改善体能与精神状态'];
-const dailyKeys=['ready','short','bodyOnly','steps','swaps','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
+const dailyKeys=['ready','short','bodyOnly','steps','swaps','moveIds','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
+const movementIds=new Set([
+ ...Object.keys(movements),
+ 'warm','roll','side','walk','march','release','cool','heel','touch','swing','reach','breathe','ankle','slow','stepback','knee','pace','shift','sway'
+]);
+const validMove=id=>id===''||(typeof id==='string'&&/^[a-z]{1,40}$/.test(id)&&movementIds.has(id));
 const enumFields={
  level:['new','regular'],gear:['body','band','dumbbell'],diet:['any','plant','vegetarian'],
+ focus:['full','quads','glutes','hamstrings','calves','chest','back','shoulders','arms','core'],
  frequency:[2,3,4],ready:['good','low','pause'],workoutKind:['strength','walk','recovery']
 };
 const flags=['short','configured','measured','bodyOnly'];
@@ -34,6 +41,7 @@ export function validateState(s){
  for(const [k,values] of Object.entries(enumFields))if(s[k]!==undefined&&!values.includes(s[k]))throw fail(400,'训练或饮食选项不正确');
  for(const k of flags)if(s[k]!==undefined&&typeof s[k]!=='boolean')throw fail(400,'记录选项不正确');
  for(const k of ['steps','swaps','sessionMinutes'])if(s[k]!==undefined&&!between(s[k],0,k==='sessionMinutes'?60:31))throw fail(400,'训练进度不正确');
+ if(s.moveIds!==undefined&&(!Array.isArray(s.moveIds)||s.moveIds.length!==5||![...s.moveIds].every(validMove)))throw fail(400,'动作选择不正确');
  for(const k of ['menu','meals'])if(s[k]!==undefined&&(!Array.isArray(s[k])||s[k].length!==3||s[k].some(v=>!between(v,k==='menu'?0:-1,100))))throw fail(400,'餐食记录不正确');
  if(s.anchor!==undefined&&!isDate(s.anchor))throw fail(400,'计划日期不正确');
  return JSON.parse(JSON.stringify(s));

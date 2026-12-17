@@ -1,4 +1,8 @@
-# FORMA 0.4.0 部署与回退
+# FORMA 0.5.0 部署与回退
+
+## 升级到 0.5.0
+
+应用和前端使用同一版动作编号。新增的 focus 和 moveIds 分别记录长期训练重点与当日动作。保留旧动作位图和前 12 个餐食编号。新增食谱时只可在 recipes.mjs 末尾追加，并更新 engine.mjs 中三套菜单与对应测试。每列为一天，食谱下标是持久化编号。旧版未记录的建议可能重排。若回退至 0.4，旧客户端无法识别新字段或新的食谱编号。回退前限制写入，先在副本验证兼容性，避免把旧备份覆盖到新记录上。
 
 ## 安装与验证
 
@@ -31,7 +35,7 @@ stamp=$(date -u +%Y%m%d%H%M%S)
 old=$(docker compose ps -q app)
 test -n "$old"
 test -s .env
-test -s "$candidate/dist/engine.mjs"
+for mod in base engine movements recipes; do test -s "$candidate/dist/$mod.mjs"; done
 docker compose exec -T backup node server/backup.mjs
 docker image tag "$(docker inspect -f '{{.Image}}' "$old")" "forma-previous:$stamp"
 mkdir -p "../forma-previous-$stamp"

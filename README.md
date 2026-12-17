@@ -31,7 +31,7 @@ FORMA 是面向成年女性的运动与健康习惯 Web 应用，包含响应式
 ## 从第一次训练开始
 
 1. 在首页选时长，点「生成今日训练」。新用户默认徒手。可更改目标、训练经验、每周天数与器械。
-2. 点动作名看说明，点「替换」更换单项。跟练中可暂停或提前完成。最后填写实际时长与感受。身体不适时暂停训练。
+2. 点动作名看说明，点「换一个」更换单项。跟练中可暂停或提前完成。最后填写实际时长与感受。身体不适时暂停训练。
 3. 在「饮食」切换偏好，在「进展」回看最近七天。日期统一按北京时间。游客最近 35 条日记录在本浏览器保存，清理站点数据会丢失。
 4. 登录后可在空白新账户确认导入当天游客记录。原本地副本仍可见，在退出后的登录窗口可清空。邀请链接只有语言与时长。
 5. 网站右上角可切换中英文。启用系统减少动态效果或流量节省模式后，首屏使用静态照片。底部「使用指南」有完整操作说明。
@@ -88,6 +88,13 @@ compose.yaml   应用、HTTPS 代理和备份容器
 ## 自托管与数据
 
 请阅读 [部署指南](docs/DEPLOYMENT.md) 和 [安全说明](SECURITY.md)。只提交 `.env.example`，不要提交真实 `.env`、数据库、备份或健康记录。正式使用前完善隐私页面中的运营方联系方式和实际数据处理说明。
+
+## 版本 0.5.0
+
+- [跟练](https://formacoach.top/#workout) 里有 62 个力量动作，按 9 个肌群、基础和器械筛选。点动作查看三步要领、常见错误和降阶做法。通过「调整计划」选力量日重点。当天的单项替换不会覆盖已完成步骤。
+- [饮食](https://formacoach.top/#food) 收录 96 道中英双语食谱。不限饮食、蛋奶素、植物性默认分别按 32、20、11 天轮换。按食材搜索或替换单餐，已记录的餐食保持不变。七日菜单为预览，采购清单只列今天未记录的餐食。
+- 菜谱为一人份参考，未逐道试做或经注册营养师审核，不能用于精确计算能量或自动排除过敏原。动作说明面向一般成年用户，未逐项经教练审定。
+- 分类与操作参考 [ACE](https://www.acefitness.org/resources/everyone/exercise-library/)、[Fitbod](https://help.fitbod.me/hc/en-us/sections/31812780318743-Exercise-Workout-Customization)、[Centr](https://help.centr.com/en-US/how-does-the-meal-planner-work-3233645)。食谱组织参考 [Sweat](https://sweat.com/blogs/nutrition/katie-martin-high-protein-yoghurt-bowl) 和 [Nike](https://www.nike.com/at/en/a/baked-salmon-bowl-recipe)。食物搭配与烹调安全参考 [NHS](https://www.nhs.uk/live-well/eat-well/food-guidelines-and-food-labels/the-eatwell-guide/) 和 [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/safe-minimum-internal-temperatures)。内容由本项目编写，以上机构未对本项目背书。
 
 ## 版本 0.4.0
 

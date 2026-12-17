@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildPlan, dayAt, efforts, exercises, fresh, goals, meals, menuFor,
+  buildPlan, dayAt, efforts, exercises, fresh, goals, meals, menuFor, movements,
   resetDay, summary, today, weekKind
 } from '../dist/engine.mjs';
 
@@ -70,7 +70,8 @@ test('temporary bodyweight and short modes expire without changing the next sche
   assert.ok(strength(p).every(m => m.sets === 1));
   const next = buildPlan(resetDay(s), dayAt(day,2));
   assert.equal(next.mins,35);
-  assert.ok(ids(next).includes('dumbbell'));
+  assert.equal(next.gear,'dumbbell');
+  assert.ok(ids(next).some(id=>movements[id]?.gear==='dumbbell'));
   assert.ok(strength(next).some(m => m.sets > 1));
 });
 
