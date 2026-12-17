@@ -7,7 +7,7 @@ const labels={full:['全身','Full body'],...groups};
 const kinds={strength:['力量训练','Strength'],walk:['轻快步行','Walking intervals'],recovery:['轻松恢复','Gentle recovery'],pause:['暂停训练','Rest today']};
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const arrow='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
-export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearChoice,close}){
+export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearChoice,station,close}){
  const t=(zh,english)=>en?english:zh,copy=pair=>escape(pair[Number(en)]);
  const minute=n=>n+t(' 分钟',' min');
  const weekday=new Intl.DateTimeFormat(t('zh-CN','en'),{weekday:'short',timeZone:'UTC'});
@@ -16,6 +16,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
  let gearId=Object.hasOwn(gear,gearChoice)?gearChoice:state.gear||'body';
  let variation=state.variant||0,index=-1,preview,next,discard=false,confirming=false,committing=false,picker=null,staged=null;
  const drafts=new Map();
+ const candidate=Object.hasOwn(movements,station)?movements[station]:null;
  const tag=()=>[selected,gearId,variation].join('/');
  const create=(v=variation)=>updatePreferences(state,day,{gear:gearId,focus:selected,variant:v});
  const current=()=>preview.days[index];
@@ -34,7 +35,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
     <div class="pv-groups pv-gear" role="group" aria-label="${t('训练器械','Equipment')}">${chips('gear',gear,gearId)}</div>
     <button type="button" class="pv-browse" data-program-browse></button>
    </div>
-   <div class="pv-preview"></div>
+   <div class="pv-station" hidden></div><div class="pv-preview"></div>
    <div class="pv-tip"><h4>${t('恢复与进阶','Recovery and progression')}</h4><p></p></div>
   </div>
   <div class="pv-dock"></div>
@@ -89,8 +90,33 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
     <b>${'ABC'[i]}</b><span>${list.length?units(list.map(m=>name(m.key))):copy(v.title)}</span><i aria-hidden="true">${variation===i?'✓':''}</i></button>`;
   }).join('');
  }
+ // Keep a viewed station explicit. A comparison never silently changes ability or a saved week.
+ function stationTarget(){
+  if(!candidate||candidate.group!==selected||gearId!=='gym')return null;
+  for(const [dateIndex,{plan}] of preview.days.entries()){
+   if(plan.kind!=='strength'||plan.completed||plan.paused||plan.gear!=='gym')continue;
+   if(plan.moves.some(m=>m.key===station&&!m.done))return {dateIndex,present:true};
+   const slot=[1,2,3].find(i=>planAlternatives(plan,i).includes(station));
+   if(slot)return {dateIndex,slot};
+  }
+  return null;
+ }
+ function describeStation(){
+  const box=find('.pv-station');
+  box.hidden=!candidate||candidate.group!==selected||gearId!=='gym';
+  if(box.hidden)return;
+  const target=stationTarget();
+  const note=!target?candidate.level==='regular'&&next.level!=='regular'?
+   t('进阶动作。请先在「调整计划」核对训练基础。','Intermediate. Check your experience in Edit plan.'):
+   t('本周没有适合的空位。','No matching slot is available this week.'):
+   dateLabel.format(new Date(preview.days[target.dateIndex].day))+(target.present?t(' · 已在预览中',' · In preview'):
+   t(' · 可替换',' · Replace ')+name(preview.days[target.dateIndex].plan.moves[target.slot].key));
+  box.innerHTML=exerciseImage(station)+'<span><b>'+name(station)+'</b><small>'+note+'</small></span>'+
+   (target?.slot?'<button type="button" data-add-station>'+t('换入预览','Preview swap')+'</button>':'');
+ }
  function redraw(){
   next=drafts.get(tag())||create();preview=recommend(next,day,rows);
+  describeStation();
   const caption=dateLabel.format(new Date(day))+' – '+dateLabel.format(new Date(preview.days.at(-1).day));
   for(const node of panel.querySelectorAll('[data-program-focus],[data-program-gear]')){
    node.setAttribute('aria-pressed',String(node.dataset.programFocus===selected||node.dataset.programGear===gearId));
@@ -148,7 +174,7 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
   const keys=active?planAlternatives(plan,slot):groupKeys().sort((a,b)=>
    Number(movements[b].gear===gearId)-Number(movements[a].gear===gearId));
   const available=availableLifts(plan.gear,plan.level);
-  picker={slot,keys,filter:'all',available,active,offset:0};
+  picker={slot,keys,filter:gearId==='gym'&&keys.some(k=>movements[k].gear==='gym')?'gym':'all',available,active,offset:0};
   staged=null;scroll.hidden=true;find('.pv-dock').hidden=true;pickPanel.hidden=false;
   renderPicker();pickPanel.querySelector('button').focus({preventScroll:true});
  }
@@ -211,6 +237,13 @@ export function showProgram({state,day,rows=[],en=false,show,apply,focus,gearCho
   if(data.programDiscard!==undefined&&discard)return close();
   if(data.programKeep!==undefined){discard=false;drawDock();find('[data-program-apply]').focus();return}
   if(discard){discard=false;drawDock()}
+  if(data.addStation!==undefined){
+   const target=stationTarget();if(!target?.slot)return;
+   index=target.dateIndex;confirming=false;
+   next=replacePlannedMove(next,day,rows,current().day,target.slot,station);
+   drafts.set(tag(),next);redraw();
+   find('[data-block="'+target.slot+'"]').scrollIntoView({block:'nearest'});return;
+  }
   if(data.programBrowse!==undefined)return openPicker(null,button);
   if(data.programSwap!==undefined)return openPicker(Number(data.programSwap),button);
   if(data.programFocus!==undefined||data.programVariant!==undefined||data.programGear!==undefined){

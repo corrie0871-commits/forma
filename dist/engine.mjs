@@ -1,6 +1,7 @@
 import {goals,efforts,dayAt,weekKind,resetDay,eligibleLift,upcomingMoves} from './base.mjs';
 import {programs,programCopy,variants,strengthGroups,sessionPosition} from './programs.mjs';
 import {movements,groups} from './movements.mjs';
+import {drills} from './equipment.mjs';
 import {recipes} from './recipes.mjs';
 export * from './base.mjs';
 export {movements,groups,recipes,variants};
@@ -24,7 +25,7 @@ export const exercises={
  pace:['变速步行','Varied-pace walk','在平坦路面交替舒适走与稍快走，全程以能完整说话为宜。','Alternate comfortable and slightly brisk walking on a level surface, staying able to talk throughout.'],
  shift:['左右重心转移','Side weight shifts','双脚略宽于髋，靠近固定支撑物，小幅左右移重心，双脚不离地。','Stand a little wider than hip width near a support. Shift gently side to side with both feet down.'],
  sway:['前后重心转移','Staggered weight shifts','扶稳墙面，一脚略在前，缓慢前后移重心，双脚踩稳，中途换脚。','Hold a wall, stagger your feet and gently transfer your weight forward and back. Change the lead foot halfway.'],
- ...Object.fromEntries(Object.entries(movements).map(([key,m])=>[key,[...m.name,...[0,1].map(n=>m.steps.map(step=>step[n]).join(n?' ':''))]]))
+ ...Object.fromEntries(Object.entries(drills).map(([key,m])=>[key,[...m.name,...[0,1].map(n=>m.steps.map(step=>step[n]).join(n?' ':''))]]))
 };
 const warmups=['warm','roll','heel','touch','swing','reach'];
 const cooldowns=['cool','release','breathe','ankle','slow'];
@@ -49,12 +50,12 @@ export function nextMove(p,i){
 }
 // Prefer distinct movement patterns when two lifts target the same group.
 const patterns=[
- ['chair','squat','goblet','loopsquat','hacksquat','smithsquat'],['legpress','singlepress'],['legextension','kneeextend'],['split','dbsplit'],
+ ['racksquat','boxsquat','beltsquat','wallball','chair','squat','goblet','loopsquat','hacksquat','smithsquat'],['legpress','singlepress'],['legextension','kneeextend'],['split','dbsplit'],
  ['bridge','loadedbridge','barhip','hipmachine'],['abduction','clam','loopclam','loopstep','hipout'],['glutekick','cablekick','kickback'],
  ['hinge','staggerhinge','bandhinge','dumbbell','dbleg','barrdl','cablepull'],['legcurl','bandcurl','lyingcurl','standingcurl','seatedcurl'],
  ['calf','singlecalf','loadedcalf','standingcalf','smithcalf','dbone'],['seatcalf','bentcalf','seatedload','calfmachine'],['calfpress','singlepresscalf'],
- ['push','incline','kneepush'],['floorpress','squeezepress','bandpress','chestpress','inclinepress','dbbench','benchpress'],['pecdeck','cablefly'],
- ['dumbrow','bandrow','proneelbow','machinerow','cablerow','barrow'],['band','reversefly','pronew'],['pulldown','assistpull'],
+ ['push','incline','kneepush'],['platepress','inclinedb','floorpress','squeezepress','bandpress','chestpress','inclinepress','dbbench','benchpress'],['pecdeck','cablefly','dbfly'],
+ ['landrow','suspension','dumbrow','bandrow','proneelbow','machinerow','cablerow','barrow'],['band','reversefly','pronew'],['pulldown','assistpull'],
  ['overhead','shoulderpress','machineohp'],['machinelateral','cablelateral','lateralraise'],['reversepec','facepull'],
  ['selfcurl','curl','hammer','bandbiceps','preachercurl','cablecurl','barcurl','dbconcentration'],
  ['selfextend','walltriceps','triceps','tricepmachine','ropepush'],['birddog','quadruped'],['deadbug','heelglide'],
@@ -67,7 +68,8 @@ function strengthSlots(s,gear,level,position,recent){
  const focus=Object.hasOwn(groups,s.focus)?s.focus:null;
  const target=strengthGroups(s,position,gear);
  const last=new Set(recent.find(r=>r.workoutKind==='strength'&&r.moveIds)?.moveIds||[]);
- const options=group=>pool.filter(key=>movements[key].group===group);
+ // Adduction is available on request, never an automatic substitute for a quad lift.
+ const options=group=>pool.filter(key=>movements[key].group===group&&key!=='hipin');
  const preferred=keys=>{
   const matching=keys.filter(k=>movements[k].gear===gear);
   return matching.length?matching:keys;

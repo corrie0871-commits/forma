@@ -221,7 +221,7 @@ chest('benchpress','barbell','regular',false,['杠铃卧推','Barbell bench pres
  ['呼气平稳推回，练完请同伴协助回架。确认两边挂稳再松手。','Exhale and press up smoothly. Have the spotter help re-rack and check both sides before letting go.'],
  ['不弹胸、不压向颈部。没有保护条件或不会回架就换动作。','Never bounce off the chest or lower toward the neck. Choose another lift without suitable protection and a safe re-rack.'],
  ['先用坐姿推胸机，熟悉肩背稳定和手腕位置。','Try a seated chest press to practise stable shoulders and neutral wrists.']);
-chest('cablefly','cable','regular',false,['站姿绳索夹胸','Standing cable chest fly'],['龙门架夹胸','绳索飞鸟','拉力器夹胸','Cable crossover'],
+chest('cablefly','cable','regular',false,['龙门架夹胸','Cable crossover fly'],['站姿绳索夹胸','Standing cable chest fly','绳索飞鸟','拉力器夹胸','Cable crossover'],
  ['胸大肌、三角肌前束','Pectoralis major and front deltoids'],
  ['双侧滑轮同高，接近胸部。选轻阻力，一手一柄，双脚前后站稳，双肘微弯。','Set both pulleys near chest height. Choose light resistance, take one handle per hand and use a staggered stance with soft elbows.'],
  ['呼气，手臂像抱球一样从两侧向胸前合拢。','Exhale and sweep the arms together in front of the chest as if hugging a ball.'],
@@ -404,3 +404,11 @@ core('dbside','dumbbell','regular',true,['单手哑铃体侧屈','Single-dumbbel
  ['呼气，用对侧腰腹发力回到正中。放稳哑铃再换手。','Exhale and use the opposite side of the trunk to return to upright. Set the dumbbell down before changing hands.'],
  ['髋部不往旁边顶，不扭腰、不追求手碰膝盖。','Avoid shifting the hips, twisting or trying to reach the knee with the hand.'],
  ['不拿重量，手指沿裤缝只下滑几厘米。','Use no weight and slide the fingertips just a few centimetres down the seam of the trousers.']);
+
+chest('dbfly','bench','regular',false,['平板哑铃飞鸟','Flat bench dumbbell fly'],['哑铃夹胸','平凳飞鸟','仰卧哑铃飞鸟','哑铃飞鸟夹胸','Dumbbell fly','Dumbbell chest fly'],
+ ['胸大肌、三角肌前束','Pectoralis major and front deltoids'],
+ ['选轻哑铃，仰卧在稳固平凳上，脚踩实。请同伴协助递铃，掌心相对，铃在胸上方。肘微弯，慢慢向两侧打开至舒适位置。','Use light dumbbells on a stable flat bench with feet planted. Ask for a handoff. Start over the chest, palms inward. Soften the elbows and open the arms slowly within a comfortable range.'],
+ ['呼气，双臂沿原弧线向上合拢，像抱住一棵树，哑铃停在胸口上方，保持间距。','Exhale and sweep both arms up in a hugging arc. Stop over your chest with a gap between the weights.'],
+ ['吸气，保持肘部角度，沿弧线缓慢打开，上臂到躯干高度或更早就停。结束时先回到上方，请同伴接稳。','Inhale and reopen in a slow arc with a steady elbow angle. Stop at torso level or sooner. Finish over the chest and ask a spotter to take the weights.'],
+ ['别把手肘降到凳面以下，也不要把动作做成屈肘推举。','Avoid dropping your elbows below the bench or bending them into a press.'],
+ ['先减重并缩小打开的幅度，或选带靠背的蝴蝶机。','Use lighter weights and a shorter arc, or use a supported pec deck.']);

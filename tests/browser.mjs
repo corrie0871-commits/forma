@@ -286,7 +286,7 @@ for(const width of [320,390,1440])test('Library and meal planner · '+width+'px'
  const visibleMeals=()=>$('.recipe-title h2').allTextContents();
  await page.goto(origin+'/?lang='+(en?'en':'zh')+'#workout');
  await tap('library');await layout();
- assert.equal(await $('#results button').count(),116);
+ assert.equal(await $('#results button').count(),135);
  await $('[data-filter=group]').selectOption('glutes');
  await $('[data-filter=gear]').selectOption('body');
  await $('[data-filter=level]').selectOption('new');
@@ -412,7 +412,7 @@ for(const width of [320,390,1280])test('3D player, weekly plan and ingredient de
  assert.deepEqual(errors,[]);
 });
 
-test('all 135 default camera views render motion and visible target pixels on a phone',async t=>{
+test('all 164 default camera views render motion and visible target pixels on a phone',async t=>{
  const {browser,origin}=await fixture(t);
  const page=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
  const errors=[];
@@ -446,7 +446,7 @@ test('all 135 default camera views render motion and visible target pixels on a 
   }
   return out;
  });
- assert.equal(checks.length,135);
+ assert.equal(checks.length,164);
  assert.deepEqual(checks.filter(c=>c.frames<2||c.red<5),[]);
  assert.deepEqual(errors,[]);
 });
@@ -465,13 +465,15 @@ for(const [width,lang] of [[320,'en'],[390,'zh'],[1280,'zh']])test('Equipment, a
   await click('[data-program-focus='+key+']');
   const combos=await page.locator('[data-program-variant]>span').allInnerTexts();
   assert.equal(new Set(combos).size,3,key);
-  assert.match(await $('[data-program-browse]').innerText(),key==='full'?/116/:/1[23]/);
+  assert.match(await $('[data-program-browse]').innerText(),key==='full'?/135/:/1[2-9]/);
   await fit();
  }
  await click('[data-program-variant="1"]');await click('[data-program-browse]');
- assert.equal(await page.locator('.pv-study-link').count(),13);
+ assert.equal(await page.locator('.pv-study-link').count(),7);
+ await click('[data-pick-filter=all]');
+ assert.equal(await page.locator('.pv-study-link').count(),15);
  await click('[data-pick-filter=gym]');
- assert.equal(await page.locator('.pv-study-link').count(),5);
+ assert.equal(await page.locator('.pv-study-link').count(),7);
  await click('[data-pick-demo=machinelateral]');
  await $('.pv-study canvas[data-ready=true]').waitFor();
  assert.ok(await $('.pv-study [data-region=deltMid]').isVisible());await fit();
@@ -538,4 +540,83 @@ test('a storage error never shows a successful save',async t=>{
  await page.locator('[data-program-apply]').click();await page.locator('#modal').waitFor({state:'hidden'});
  assert.match(await page.locator('#notice').textContent(),/未允许存储/);
  assert.match(await page.locator('[data-sync]').textContent(),/临时模式/);
+});
+
+for(const [width,lang] of [[320,'en'],[390,'zh'],[1280,'zh']])test('Gym directory and synchronised 3D comparisons · '+width,async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({viewport:{width,height:width===320?640:844},hasTouch:width<640,isMobile:width<640,reducedMotion:'reduce'});
+ const errors=[];page.on('pageerror',err=>errors.push(err.message));page.setDefaultTimeout(7400);
+ const $=s=>page.locator(s).first(),click=s=>$(s).click();
+ const fit=async()=>assert.ok(await page.evaluate(()=>[document.documentElement,...document.querySelectorAll('dialog[open],.gc-studio,.station-grid,.gc-custom,.gc-top,.gc-transport')].every(el=>el.scrollWidth<=el.clientWidth+2)));
+ const shown=()=>page.waitForFunction(()=>document.querySelectorAll('forma-compare canvas[data-ready=true]').length===3);
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1'))?.state);
+ const url=origin+'/?lang='+lang;
+ if(width===320)await page.addInitScript(()=>{
+  const method=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(key,...args){return key.startsWith('webgl')?null:method.call(this,key,...args)};
+ });
+ await page.goto(url+'&compare=chest#workout');await shown();await fit();
+ assert.deepEqual(await page.locator('.gc-card').evaluateAll(list=>list.map(b=>b.dataset.do)),['preview-cablefly','preview-dbfly','preview-pecdeck']);
+ assert.deepEqual(await page.locator('.focus-lifts .lift-thumb').evaluateAll(list=>list.map(el=>el.dataset.liftThumb)),['legpress','chestpress','pulldown']);
+ await click('[data-gc=toggle]');await page.waitForFunction(()=>document.querySelector('forma-compare input').value!=='165');
+ await click('[data-gc=toggle]');await click('[data-gc=speed]');assert.equal(await $('[data-gc=speed]').innerText(),'0.5×');
+ await click('[data-gc=view]');await click('[data-gc=more]');await fit();
+ await $('[data-slot="0"]').selectOption('inclinedb');await shown();
+ assert.equal(await $('[data-slot="1"] option[value=inclinedb]').evaluate(o=>o.disabled),true);
+ await click('.gc-card[data-do=preview-pecdeck]');await $('#modal canvas[data-ready=true]').waitFor();await fit();
+ assert.equal(await page.locator('#modal [data-do^=useMove]').count(),1);
+ assert.ok(await $('#modal [data-do=useMove-pecdeck-2]').isVisible());
+ await click('#modal .close');await shown();
+ for(const key of ['shoulders','arms','back','core','glutes','quads','hamstrings','calves','cardio','chest']){
+  await click('[data-focus-key='+key+']');await shown();await fit();
+  assert.equal(await $('forma-compare').getAttribute('data-focus'),key);
+  assert.ok(await page.locator('[data-slot="0"] option').count()>=3);
+ }
+ assert.equal(await $('[data-slot="0"]').inputValue(),'inclinedb');
+ await click('[data-do=directory]');await fit();
+ assert.equal(await page.locator('.station-tile').count(),56);
+ await $('#station-search').fill('TRX');await click('[data-do=station-suspension]');
+ await $('#modal forma-motion[data-key=suspension] canvas[data-ready=true]').waitFor();await click('[data-do=backDirectory]');
+ assert.equal(await $('#station-search').inputValue(),'TRX');
+ await click('[data-do=zone-cardio]');await fit();
+ assert.equal(await page.locator('.station-tile').count(),10);
+ await click('[data-do=station-erg]');await $('#modal forma-motion[data-key=erg] canvas[data-ready=true]').waitFor();
+ assert.equal(await page.locator('#modal [data-do^=useMove]').count(),0);
+ await click('#modal [data-player=step1]');await click('[data-do=backDirectory]');await click('[data-do=zone-cable]');
+ await click('[data-do=station-cablefly]');assert.equal(await page.locator('.directory .lift-entry').count(),10);
+ await click('[data-do=lift-cablefly]');await $('#modal canvas[data-ready=true]').waitFor();await click('[data-do=backDirectory]');
+ await click('[data-do=allStations]');await click('[data-do=zone-functional]');await fit();await click('#modal .close');
+ assert.equal(await saved(),undefined);
+ await click('[data-do=preview-pecdeck]');await click('[data-do=useMove-pecdeck-2]');
+ assert.equal((await saved()).moveIds[2],'pecdeck');
+ await shown();assert.equal(await $('[data-slot="0"]').inputValue(),'inclinedb');
+ await page.reload();await $('.focus-lifts [data-lift-thumb=pecdeck]').waitFor();
+ await page.goto(url+'&equipment=cardio#workout');await $('.directory .station-tile').waitFor();
+ assert.equal(await page.locator('.station-tile').count(),10);
+ await click('#modal .close');await shown();
+ await page.goto(url+'&exercise=airbike#workout');await $('#modal forma-motion[data-key=airbike] canvas[data-ready=true]').waitFor();
+ assert.equal((await saved()).moveIds[2],'pecdeck');
+ assert.deepEqual(errors,[]);
+});
+
+test('a gym preview preserves existing home preferences and requires an explicit plan change',async t=>{
+ const {browser,origin}=await fixture(t);
+ const page=await browser.newPage({reducedMotion:'reduce'});page.setDefaultTimeout(5600);
+ await page.goto(origin+'/');
+ await page.evaluate(async()=>{
+  const {today,fresh}=await import('/base.mjs');
+  localStorage.setItem('forma-local-v1',JSON.stringify({day:today(),state:{...fresh(),configured:true,anchor:today(),gear:'body'},rows:[]}));
+ });
+ await page.goto(origin+'/?equipment=cardio#workout');
+ const click=s=>page.locator(s).first().click();
+ await click('#modal .close');
+ await click('[data-focus-key=chest]');await click('.gc-card[data-do=preview-pecdeck]');
+ assert.equal(await page.locator('[data-do^=useMove]').count(),0);
+ await click('#modal [data-station=pecdeck]');
+ const opts=page.locator('.pv-station');assert.match(await opts.innerText(),/蝴蝶机/);
+ if(await opts.locator('[data-add-station]').count())await click('[data-add-station]');
+ assert.ok(await page.locator('[data-block] [data-lift-thumb=pecdeck]').count());
+ const prefs=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('forma-local-v1')).state.gear);
+ assert.equal(await prefs(),'body');await click('[data-program-apply]');
+ await page.locator('#modal').waitFor({state:'hidden'});assert.equal(await prefs(),'gym');
 });

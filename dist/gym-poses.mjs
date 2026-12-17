@@ -1,19 +1,22 @@
+import {stations} from './stations.mjs';
 // Original metre-scale teaching models. Local +Z points forwards.
 // Articulation and equipment share the same ankle, hand and shoulder targets.
 import {X,Y,Z,cos,sin,add,sub,mul,cross,unit,along,ik} from './kinematics.mjs';
 const ids=s=>new Set(s.trim().split(/\s+/));
 export const gymKeys=ids(`
- legpress legextension singlepress hacksquat smithsquat dbsplit
+ hipin legpress legextension singlepress hacksquat smithsquat dbsplit
  hipmachine hipout glutekick cablekick barhip kbsumo
  seatedcurl lyingcurl standingcurl barrdl cablepull dbleg
  calfpress calfmachine standingcalf smithcalf dbone singlepresscalf
- chestpress pecdeck inclinepress dbbench benchpress cablefly
+ chestpress pecdeck inclinepress dbbench benchpress cablefly dbfly
  pulldown machinerow cablerow assistpull straightpull barrow
  machineohp machinelateral reversepec cablelateral facepull dbfront
  preachercurl tricepmachine ropepush cablecurl barcurl dbconcentration
  abmachine pallof cablecrunch chairraise ballcrunch dbside`);
 export const gymSides=ids('singlepress dbsplit glutekick cablekick standingcurl dbleg dbone singlepresscalf cablelateral dbconcentration pallof dbside');
 const views=[
+ [25,15,'hipin'],
+ [18,9,'cablefly'],[36,14,'pecdeck'],[32,32,'dbfly'],
  [117,12,'tricepmachine ropepush'],
  [84,10,'seatedcurl'],
  [77,11,'legpress singlepress'],
@@ -35,13 +38,13 @@ export function gymView(key){
  const [angle,elevation]=views.find(v=>v[2].split(' ').includes(key))||[45,10];
  return {angle,elevation,low:elevation>18};
 }
-const sits=ids('legextension hipout seatedcurl calfmachine chestpress inclinepress pecdeck pulldown machinerow machineohp machinelateral reversepec preachercurl tricepmachine dbconcentration abmachine');
+const sits=ids('hipin legextension hipout seatedcurl calfmachine chestpress inclinepress pecdeck pulldown machinerow machineohp machinelateral reversepec preachercurl tricepmachine dbconcentration abmachine');
 const sleds=ids('legpress singlepress calfpress singlepresscalf');
 const toes=ids('calfpress singlepresscalf calfmachine standingcalf smithcalf dbone');
 const upper=ids('chestpress inclinepress pecdeck machineohp machinelateral pulldown machinerow reversepec preachercurl tricepmachine abmachine');
 const towerKeys=ids('ropepush cablecurl facepull straightpull cablelateral pallof cablekick cablepull cablecrunch');
 const hinges=ids('barrdl dbleg cablepull barrow');
-const flat=ids('dbbench benchpress ballcrunch');
+const flat=ids('dbbench benchpress dbfly ballcrunch');
 const hip=ids('hipmachine barhip');
 const smith=ids('smithsquat smithcalf');
 const bearings=[-1,1];
@@ -118,8 +121,10 @@ export function gymPose(key,v,t){
   const a=unit(dir);rod(add(p,a,-.13),add(p,a,.13),.016,'alloy');
   for(const s of bearings){
    const ax=n=>add(p,a,n*s);
-   rod(ax(.061),ax(.116),.071,'rubber');rod(ax(.116),ax(.125),.057,'frame');
-   rod(ax(.126),ax(.129),.044,'trim');rod(ax(.13),ax(.135),.021,'mint');
+   rod(ax(.051),ax(.062),.037,'alloy');
+   rod(ax(.062),ax(.129),.081,'rubber');rod(ax(.128),ax(.134),.072,'frame');
+   rod(ax(.134),ax(.138),.062,'carbon');rod(ax(.138),ax(.141),.031,'trim');
+   rod(ax(.141),ax(.144),.026,'iron');rod(ax(.144),ax(.146),.012,'alloy');
   }
  };
  let H=[0,.88,0],angle=0,roll=0,head=0,footX=.139;
@@ -168,7 +173,7 @@ export function gymPose(key,v,t){
   const a=s===1,hip=local(s*.102,0,0);
   let foot=[s*footX,.074,0],knee,pole=[s*.12,0,1],pitch=0,yaw=0;
   if(seated){
-   const out=is('hipout')?8+30*t:is('dbconcentration')?33:7;
+   const out=is('hipin')?36-31*t:is('hipout')?8+30*t:is('dbconcentration')?33:7;
    knee=add(hip,[s*sin(out),0,cos(out)],.399);
    foot=add(knee,[0,-.41,.018]);yaw=s*out;
    if(is('legextension')||is('seatedcurl')){
@@ -198,6 +203,7 @@ export function gymPose(key,v,t){
   if(is('standingcurl')&&a){knee=add(hip,[0,-.399,0]);foot=add(knee,[0,-cos(6+92*t),-sin(6+92*t)],.408);pitch=70*t}
   if(is('dbleg')&&a){const b=6+43*t;foot=add(hip,[.081,-cos(b),-sin(b)],.786);pitch=b}
   if(any('smithsquat hacksquat kbsumo')){yaw=s*(is('kbsumo')?26:9);foot[2]=is('hacksquat')?.197:is('smithsquat')?.12:0;if(is('hacksquat')){foot[1]=.153;pitch=-6}}
+  if(is('cablefly')){foot[2]=a?.158:-.235;yaw=s*6}
   if(is('dbsplit')){foot[2]=a?.232:-.25;if(!a){foot[1]=.158;pitch=38}}
   if(any('standingcalf smithcalf dbone')){foot[1]+=(is('dbone')?0:.05)+lift;foot[2]=.042*t;pitch=25*t;if(is('dbone')&&!a){foot=add(hip,[-.1,-.666,-.197]);pitch=17}}
   if(is('assistpull')){knee=add(hip,[s*.022,-.40,.018]);foot=add(knee,[0,.039,-.409]);pitch=157}
@@ -249,6 +255,11 @@ export function gymPose(key,v,t){
    else if(is('dbleg')&&!a)grasp([-.364,1.028,.253],[s,-1,-.41]);
    else {load=true;if(is('dbleg'))axis=Z}
   }
+  if(is('dbfly')){
+   const b=66-73*t;
+   arm([s*sin(b+12),cos(b+12),.13],[s*sin(b-10),cos(b-10),.025]);
+   load=true;axis=Z;
+  }
   if(any('benchpress dbbench')){
    const x=is('dbbench')?.289-.142*t:.305;
    grasp([s*x,C[1]+.207+.294*t,C[2]+.103-.084*t],[s,-.75,.74],Y);
@@ -259,9 +270,10 @@ export function gymPose(key,v,t){
    grasp(line(s*(.276-.089*t),-.102+y*t,.195+.299*t),[s,-.89,-.53],F);
   }
   if(any('pecdeck reversepec cablefly')){
-   const b=is('reversepec')?5+78*t:79-75*t;
-   const x=.166+.452*sin(b)-.086*cos(b),z=.46*cos(b)+.107;
-   grasp(line(s*x,-.061,z),[s,-.542,-.88],[s*.20,-.18,1]);axis=Y;
+   // Move through the shoulder; preserve elbow bend and radius across the arc.
+   const b=63-71*(is('reversepec')?1-t:t);
+   const ray=theta=>add(add(mul(R,s*sin(theta)),F,cos(theta)),U,-.105);
+   arm(ray(b+12),ray(b-10));palm=null;axis=Y;load=true;
   }
   if(is('pulldown')){grasp([s*.32,1.481-.456*t,.144],[s*.78,-1,-.66],Y)}
   if(any('machinerow cablerow')){
@@ -311,13 +323,14 @@ export function gymPose(key,v,t){
   }
   const direction=unit(palm||sub(wrist,elbow)),grip=add(wrist,direction,.061);
   Object.assign(limb,{shoulder,elbow,wrist,direction,grip,axis,load});
-  if(is('dbsplit')||any('dbbench dbfront')||a&&any('dbleg dbone dbconcentration dbside'))dumb(grip,axis);
+  if(is('dbsplit')||any('dbbench dbfront dbfly')||a&&any('dbleg dbone dbconcentration dbside'))dumb(grip,axis);
  }
  const centre=along(left.grip,right.grip,.5);
  const handle=(l,u=l.axis,w=.171)=>{
   const a=unit(u);rod(add(l.grip,a,-w/2),add(l.grip,a,w/2),.021,'foam');
   for(const s of bearings)rod(add(l.grip,a,s*w*.47),add(l.grip,a,s*w*.52),.023,'mint');
  };
+ const {trainingBench,crossStation,butterfly}=stations({box,rod,limbs,t,handle,cable,bar});
  const rack=(x,z,h)=>{
   floor(0,z,x*2+.16);
   for(const s of bearings){
@@ -330,8 +343,8 @@ export function gymPose(key,v,t){
  };
  // Seated apparatus and linkage. A contrasting pivot and trim make moving
  // parts readable even when the exercise is shown at phone width.
- if(seated){
-  bench(.041,.427,is('hipout')?.286:.41);
+ if(seated&&!any('pecdeck reversepec')){
+  bench(.041,.427,any('hipout hipin')?.286:.41);
   const hasPad=!any('pulldown machinerow reversepec preachercurl dbconcentration abmachine');
   if(hasPad){
    const tilt=Math.min(0,angle);
@@ -339,11 +352,11 @@ export function gymPose(key,v,t){
    cushion([0,.738,z],[.345,.078,.595],90+tilt);
    rod([0,.147,-.117],[0,.883,z-.054],.039);
   }
-  if(any('machinerow reversepec preachercurl')){
+  if(any('machinerow preachercurl')){
    cushion([0,.833,.195],[.244,.081,.275],94);
    rod([0,.32,.168],[0,.814,.24],.03);
   }
-  if(is('hipout')||is('legextension')||is('seatedcurl')||is('calfmachine')){
+  if(any('hipout hipin')||is('legextension')||is('seatedcurl')||is('calfmachine')){
    const high=tower(-.424,-.158,1.285);
    cable(high,[-.416,.276,.062]);rod([-.418,.098,-.151],[0,.111,.094],.034);
    for(const l of limbs){
@@ -377,9 +390,9 @@ export function gymPose(key,v,t){
   rod(anchor,[anchor[0],pad[1],pad[2]],.028);rod([.194,.318,.22],anchor,.038);
   if(is('seatedcurl'))roller([0,.611,.29],.449,.045);
  }
- if(is('hipout')){
+ if(any('hipout hipin')){
   for(const l of limbs){
-   const pivot=[l.s*.088,.334,.013],q=add(l.knee,[l.s*.084,.005,0]);
+   const pivot=[l.s*.088,.334,.013],q=add(l.knee,[l.s*(is('hipin')?-.078:.084),.005,0]);
    const low=add(q,Y,-.168);
    rod(pivot,low,.027);joint(pivot);rod(low,q,.021);
    box(q,[.063,.185,.124],'leather');
@@ -481,8 +494,8 @@ export function gymPose(key,v,t){
  }
  if(is('dbleg')){floor(-.377,.24,.28);rod([-.38,.056,.243],right.grip,.038);handle(right,X)}
  if(any('barrdl barrow barcurl benchpress'))barbell(centre,is('barcurl')?1.045:1.459,is('barcurl')?.095:.158);
- if(any('dbbench benchpress')){
-  bench(-.323,.435,1.186,.307);
+ if(any('dbbench benchpress dbfly')){
+  trainingBench();
   if(is('benchpress')){
    rack(.48,-.742,1.164);
    for(const s of bearings){
@@ -491,8 +504,8 @@ export function gymPose(key,v,t){
    }
   }
  }
- if(upper.has(key)){
-  const row=any('machinerow reversepec'),over=is('pulldown'),z=row?.75:over?.522:-.438;
+ if(upper.has(key)&&!any('pecdeck reversepec')){
+  const row=is('machinerow'),over=is('pulldown'),z=row?.75:over?.522:-.438;
   const height=over?1.828:is('machineohp')?1.674:1.381;
   const hub=tower(-.448,z,height);
   rod([-.456,.103,z],[0,.121,0],.036);
@@ -507,12 +520,6 @@ export function gymPose(key,v,t){
     const {s,grip:g}=l;
     let point=[s*.331,is('machineohp')?.743:height-.218,z];
     let target=add(g,X,s*.083);
-    if(any('pecdeck reversepec')){
-     point=[s*.182,1.423,.032];
-     const end=[g[0],point[1],g[2]];
-     rod(point,end,.027);rod(end,add(g,Y,.088),.021,'alloy');
-     target=null;
-    }
     if(is('machinelateral')){
      point=add(l.shoulder,[s*.061,.017,-.142]);
      const q=add(l.elbow,[s*.055,-.024,0]);
@@ -584,12 +591,8 @@ export function gymPose(key,v,t){
    for(const l of limbs)handle(l,X);
   }
  }
- if(is('cablefly')){
-  for(const l of limbs){
-   const q=[l.s*1.008,1.352,-.383],hub=tower(q[0],q[2],1.834);
-   joint(q);cable(q,hub);cable(q,l.grip);handle(l,Y);
-  }
- }
+ if(is('cablefly'))crossStation();
+ if(any('pecdeck reversepec'))butterfly(is('reversepec'));
  if(is('ballcrunch')){
   const q=[0,.307,-.253];ball(q,.334,'ball');
   for(const y of [-.134,-.071,0,.071,.134]){

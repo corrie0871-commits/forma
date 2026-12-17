@@ -1,5 +1,6 @@
 import {X,Y,Z,d,cos,sin,add,sub,mul,dot,cross,len,unit,along,clamp,ease,ik} from './kinematics.mjs';
 export {add,sub,mul,dot,cross,len,unit,along,ik} from './kinematics.mjs';
+import {clubKeys,clubPose,clubView,cardioKeys} from './club-poses.mjs';
 import {gymKeys,gymPose,gymView,gymSides} from './gym-poses.mjs';
 const list=s=>new Set(s.split(' '));
 const floor=list('bridge loadedbridge heeldig heelglide kneeopen loopmarch deadbug floorpress squeezepress');
@@ -19,18 +20,21 @@ const viewGroups=[
  [2,'clam loopclam']
 ];
 export function viewFor(key){
+ if(clubKeys.has(key))return clubView(key);
  if(gymKeys.has(key))return gymView(key);
  const angle=viewGroups.find(([,s])=>list(s).has(key))?.[0]??35;
  const low=floor.has(key)||['clam','loopclam','kneepush','pronew','proneelbow','quadruped','birddog'].includes(key);
  return {angle,elevation:key.startsWith('prone')?53:key.endsWith('clam')?35:low?17:key==='externalrotation'?29:7,low};
 }
 export function duration(key){
+ if(cardioKeys.has(key))return key==='erg'||key==='ski'?3600:2400;
  if(stepping.has(key))return ['walk','pace','swing','warm','march'].includes(key)?2200:3350;
  return key==='press'||key==='heeldig'?6100:4650;
 }
 export function pose(key,phase,side=1){
  const v=clamp(phase),isStatic=key==='press'||key==='heeldig';
  const t=isStatic?ease(v/.23)*ease((1-v)/.23):ease((v-.045)/.415)*ease((.96-v)/.435);
+ if(clubKeys.has(key))return clubPose(key,v,t);
  if(gymKeys.has(key))return gymPose(key,v,t);
  const cycle=360*v,sw=sin(cycle),lift=Math.abs(sw);
  const on=k=>key===k,has=s=>s.split(' ').includes(key);

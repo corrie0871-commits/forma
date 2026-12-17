@@ -1,6 +1,17 @@
 # FORMA 动作库与安全核对
 
-本版保留原有 62 个动作的编号和顺序，其中 51 个调整中文显示名。新增 54 个动作，每个部位 6 个。合计 116 个力量动作，包含徒手 35 个、弹力带 12 个、仅需哑铃与日常支撑物的动作 21 个、需健身房设备的动作 48 个。热身、步行和整理另计。
+## 0.8 健身房器械
+
+器械库按用途和机型分组，双功能器械共用一个条目。六个区共 56 项、98 个可互动的 3D 演示，每个动作有中英文要领。完整映射由 `dist/equipment.mjs` 维护，`tests/equipment.test.mjs` 验证覆盖和重名。全站 135 个力量动作中，67 个使用健身房器械，21 个使用哑铃，35 个徒手，12 个使用弹力带。另有 10 个有氧示范和 19 个热身、步行及恢复动作。器械演示采用统一比例的原创示意模型，未覆盖市场上的全部品牌、机型和配件，未逐台经过真人动作捕捉或教练审定。
+
+[Life Fitness 商用目录](https://www.lifefitness.com/en-us/catalog)、[Technogym 挂片系列](https://www.technogym.com/en-US/category/pure-strength/)、[Concept2 训练设备](https://www.concept2.com/products)和 [Rogue 地雷架](https://www.roguefitness.com/landmines)用于核对分区和结构。夹胸对比参考[双滑轮](https://shop.lifefitness.com/products/life-fitness-dual-adjustable-pulley)、[蝴蝶机](https://shop.lifefitness.com/products/axiom-series-pectoral-fly-rear-deltoid)与 [ACE 平板飞鸟](https://www.acefitness.org/resources/everyone/exercise-library/21/lying-chest-fly/)。逐项参考链接见 `dist/equipment-lessons.mjs`。图形、动作逻辑与教学文字均为站内实现。
+
+- 收录髋内收供按名称选择，主肌标注为大腿内收肌，不用作自动股四头肌训练。罗马椅背伸按髋伸动作列入臀部。雪橇按每一步计次，战绳按双臂同时起落一次计次。
+- 有氧器械只提供教学。同步播放用于对比活动轨迹，不能用作处方、推荐踏频或功率依据。设备型号不同，现场教学和机身说明优先。
+
+## 0.7 动作索引
+
+该版保留原有 62 个动作的编号和顺序，其中 51 个调整中文显示名。新增 54 个动作，每个部位 6 个。合计 116 个力量动作，包含徒手 35 个、弹力带 12 个、仅需哑铃与日常支撑物的动作 21 个、需健身房设备的动作 48 个。热身、步行和整理另计。
 
 ## 怎样选动作
 

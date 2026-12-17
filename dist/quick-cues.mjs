@@ -1,5 +1,8 @@
 // Plain-language cues used to recognise an exercise, not full instructions.
+import {lessons} from './equipment-lessons.mjs';
 export const cues={
+ ...Object.fromEntries(Object.entries(lessons).filter(([,m])=>m.group!=='cardio').map(([k,m])=>[k,m.cue])),
+ dbfly:['躺稳在训练凳上，两臂画弧向上合拢','Lie on a bench and arc both arms up together'],
  chair:['从稳固的椅子上站起','Stand up from a sturdy chair'],
  squat:['臀部向后坐，蹲一小段','Sit back into a small squat'],
  kneeextend:['坐着抬起一侧小腿','Sit and straighten one knee'],

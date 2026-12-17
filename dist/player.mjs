@@ -1,6 +1,7 @@
 import {anatomy,muscleLabels} from './anatomy.mjs';
 import {viewFor,duration} from './poses.mjs';
-import {exercises,movements} from './engine.mjs';
+import {exercises} from './engine.mjs';
+import {drills as movements} from './equipment.mjs';
 const reverse=new Set('trapsUpper trapsMid trapsLower rhomboids supraspinatus externalRotators lats erectors triceps gluteMax gluteMed hamstrings gastroc soleus deltRear'.split(' '));
 const icon=body=>`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true">${body}</svg>`;
 const play=icon('<path d="M6 3.5v17L20 12Z" fill="currentColor"/>'),pause=icon('<path d="M8 5v14M16 5v14" stroke-width="3.5"/>');

@@ -1,3 +1,4 @@
+import {lessons} from './equipment-lessons.mjs';
 import {gymMovements} from './gym-library.mjs';
 // Original bilingual coaching cues for general adult strength sessions.
 // With side=true the count is per working side. Holds include a full release between reps.
@@ -821,4 +822,5 @@ export const movements = {
     easier: ["拿掉环带，改做仰卧交替抬脚，脚跟只离地几厘米。","Remove the loop and alternate lifting the feet just a few centimetres."],
   },
   ...gymMovements,
+  ...Object.fromEntries(Object.entries(lessons).filter(([,m])=>m.group!=='cardio')),
 };

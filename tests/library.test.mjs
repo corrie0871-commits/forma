@@ -149,12 +149,12 @@ test('every strength lift has a plain-language cue, thumbnail and equipment meta
  const {equipmentName}=await import('../dist/gear.mjs');
  const css=await readFile(new URL('../dist/lifts.css',import.meta.url),'utf8');
  assert.deepEqual(Object.keys(cues).sort(),Object.keys(movements).sort());
- assert.equal(Object.keys(movements).length,116);
+ assert.equal(Object.keys(movements).length,135);
  const total=Object.values(movements);
- assert.equal(total.filter(m=>m.gear==='gym').length,48);
+ assert.equal(total.filter(m=>m.gear==='gym').length,67);
  for(const k of Object.keys(groups)){
   const lifts=total.filter(m=>m.group===k);
-  assert.ok(lifts.length>=12&&lifts.length<=13);
+  assert.ok(lifts.length>=12&&lifts.length<=19);
   assert.ok(lifts.filter(m=>m.gear==='gym'&&m.level==='new').length>=3);
  }
  for(const [key,m] of Object.entries(movements)){

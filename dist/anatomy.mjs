@@ -68,7 +68,9 @@ export const muscleLabels = {
 // selected assisting or stabilizing regions. Leave secondary empty when the
 // movement is isolated rather than highlighting irrelevant neighbouring areas.
 const regions = (primary, secondary = []) => ({primary, secondary});
+import {lessons} from './equipment-lessons.mjs';
 export const anatomy = {
+  ...Object.fromEntries(Object.entries(lessons).map(([k,m])=>[k,regions(m.primary,m.secondary)])),
   // Knee extension and squat patterns.
   chair: regions(['quads', 'gluteMax'], ['soleus']),
   squat: regions(['quads', 'gluteMax'], ['adductors', 'soleus']),
@@ -139,6 +141,7 @@ export const anatomy = {
   squeezepress: regions(['pecs'], ['triceps', 'deltFront']),
   bandpress: regions(['pecs'], ['triceps', 'deltFront', 'serratus']),
   chestpress: regions(['pecs'], ['triceps', 'deltFront']),
+  dbfly: regions(['pecs'], ['deltFront']),
   pecdeck: regions(['pecs'], ['deltFront']),
   inclinepress: regions(['pecs'], ['deltFront', 'triceps']),
   dbbench: regions(['pecs'], ['triceps', 'deltFront']),

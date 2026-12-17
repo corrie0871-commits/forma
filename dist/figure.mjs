@@ -36,7 +36,7 @@ export function matrices(p){
  if(['chair','squat','loopsquat','goblet','stepup','split','hinge','dumbbell','staggerhinge','bandhinge','dumbrow','triceps','bandrow','reversefly'].includes(key)){
   M[0]=at(rX(p.angle*.64*rad),neutral,H);
  }
- if(p.flex||['smithsquat','dbsplit','kbsumo','barrow','dbleg','barrdl','cablepull'].includes(key)){
+ if(p.flex||['racksquat','boxsquat','trapdead','landrow','beltsquat','backextension','smithsquat','dbsplit','kbsumo','barrow','dbleg','barrdl','cablepull'].includes(key)){
   M[0]=at(rX((p.flex?(p.angle-17*p.flex):p.angle*.56)*rad),neutral,H);
  }
  const neck=[0,1.478,.006];M[2]=at(product(body,rX(p.head*rad)),neck,transform(M[1],neck));
@@ -84,6 +84,7 @@ const materials={
  top:rgb(0x91a0aa),base:rgb(0x657988),shoes:rgb(0xd2dad6),sole:rgb(0x424d56),skin:rgb(0xb5babb),
  cap:rgb(0x343d42),seam:rgb(0x414f59),eyes:rgb(0x5c6260),support:rgb(0x566768),iron:rgb(0x404d52),metal:rgb(0x99aaad),mint:rgb(0xc9ed82),
  steel:rgb(0x778689),band:rgb(0xc6ed51),wall:rgb(0x48575a),pad:rgb(0x829389),force:rgb(0xcfef76),
+ carbon:rgb(0x293135),chrome:rgb(0x89959a),upholstery:rgb(0x234e57),stitch:rgb(0x96b1a9),
  frame:rgb(0x56636d),rubber:rgb(0x242d35),wire:rgb(0xe4ff8a),alloy:rgb(0xb8c4cc),
  leather:rgb(0x224751),foam:rgb(0x274451),trim:rgb(0xa9cd53),ball:rgb(0x518e91),
  primary:rgb(0xff212e),secondary:rgb(0xff963e)

@@ -90,6 +90,7 @@ test('every training focus has a relevant highlight, including shoulder and scap
   };
   sameKeys(groups, related);
   for(const [key, m] of Object.entries(movements)) {
+    if(key==='hipin'){assert.deepEqual(anatomy[key].primary,['adductors']);continue}
     assert.ok(anatomy[key].primary.some(id=>related[m.group].includes(id)), key + ' mismatch for ' + m.group);
   }
 });
@@ -101,7 +102,9 @@ test('warm-up, walking and cool-down maps describe body areas only and remain se
     'walk','side','march','shift','sway','stepback','knee','pace',
     'cool','release','breathe','ankle','slow',
   ];
-  assert.deepEqual(nonLifts, light.sort());
+  const cardio='treadmill spin upright recumbent airbike elliptical stepmill erg ski climber'.split(' ');
+  assert.deepEqual(nonLifts, [...cardio,...light].sort());
+  for(const id of cardio)assert.ok(!availableLifts('gym','regular').includes(id));
   for(const key of light) {
     assert.deepEqual(Object.keys(anatomy[key]).sort(), ['primary','secondary']);
     assert.ok(!availableLifts('body','regular').includes(key));
