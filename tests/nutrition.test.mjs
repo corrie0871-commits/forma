@@ -5,8 +5,8 @@ import {recipes} from '../dist/recipes.mjs';
 import {nutritionFor,energySources} from '../dist/nutrition.mjs';
 
 test('96 stable meal IDs, bilingual ingredient labels and serving estimates stay aligned',()=>{
-  assert.equal(recipes.length,96);
-  const ids=recipes.map(r=>[r.name,r.slot,r.diet]);
+  assert.equal(recipes.length,300);
+  const ids=recipes.slice(0,96).map(r=>[r.name,r.slot,r.diet]);
   assert.equal(createHash('sha256').update(JSON.stringify(ids)).digest('hex'),
     '60795a252f96436098be15f377385277b3914d64d575e7ad3024b2756c7e1185');
   const keys=new Set();
@@ -42,8 +42,8 @@ test('96 stable meal IDs, bilingual ingredient labels and serving estimates stay
     }
     assert.equal(r.kcal,r.nutrition.reduce((sum,entry)=>sum+entry.kcal,0),String(id));
   }
-  assert.equal(count,580);
-  assert.equal(keys.size,101);
+  assert.equal(count,1987);
+  assert.equal(keys.size,147);
 });
 
 test('independent food-table samples distinguish cooked, dry, raw, edible, drained and composite weights',()=>{
@@ -80,15 +80,15 @@ test('food safety cues and allergen warnings remain alongside every applicable r
     const all=r.steps.flat().join(' ');
     for(const {key} of r.nutrition){
       if(['turkey','chicken'].includes(key))assert.match(all,/74°C/);
-      if(['beef','pork','egg'].includes(key))assert.match(all,/71°C/);
-      if(['cod','salmon'].includes(key))assert.match(all,/63°C/);
+      if(['beef','pork','egg','loin','slice','lamb'].includes(key))assert.match(all,/71°C/);
+      if(['cod','salmon','bass'].includes(key))assert.match(all,/63°C/);
       if(key==='shrimp')assert.match(all,/opaque/);
       if(key==='boilegg')assert.match(all,/yolks and whites are firm/);
       if(['egg','boilegg'].includes(key))assert.match(r.allergens[1],/egg/);
-      if(['tofu','soft','tamari','ed','syog','soy'].includes(key))assert.match(r.allergens[1],/soy/);
+      if(['tofu','soft','tamari','ed','syog','soy','miso','fermented','douchi','beanpaste'].includes(key))assert.match(r.allergens[1],/soy/);
       if(['sesame','sesoil','tahini'].includes(key))assert.match(r.allergens[1],/sesame/);
       if(['yog','curd'].includes(key))assert.match(r.allergens[1],/milk/);
-      if(['cod','salmon','sardine','tuna'].includes(key))assert.match(r.allergens[1],/fish/);
+      if(['cod','salmon','sardine','tuna','bass'].includes(key))assert.match(r.allergens[1],/fish/);
     }
   }
 });

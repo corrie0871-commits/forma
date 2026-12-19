@@ -1,3 +1,5 @@
+import {extendKitchen} from './kitchen.mjs';
+import {pairings} from './fusion-menus.mjs';
 import {nutritionFor} from './nutrition.mjs';
 // Each index is a persisted meal ID. Append new entries, never regroup this array.
 // Original single-serving examples. Times assume the cooked staples listed are ready.
@@ -287,3 +289,5 @@ d('番茄毛豆焖荞麦面','Tomato and edamame soba',22,'pan','soba ed tom zuc
 d('柠檬莳萝奶酪藜麦碗','Lemon dill cottage cheese quinoa',16,'bowl','quinoa curd asparagus cuke lemon dill',
  '将莳萝和柠檬汁拌入茅屋奶酪。把芦笋和黄瓜拌入温藜麦，最后放上调味奶酪，现做现吃。',
  'Mix the dill and lemon juice into the cottage cheese. Toss the asparagus and cucumber with warm quinoa. Spoon the cheese on top and serve immediately.');
+extendKitchen({recipes,items,labels,add,raw,dry,cooked,g,ml,drained,pair,hot,boil});
+for(const r of recipes)if(r.cuisine==='fusion')r.pairing=pairings[r.name[0]];

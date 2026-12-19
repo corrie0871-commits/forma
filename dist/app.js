@@ -1,4 +1,5 @@
 import './metrics.mjs';
+import {cuisines,regions,subgroups,cuisineOf,groupOf,recipeGroup,suitsDiet} from './cuisines.mjs';
 import {cardioMinutes} from './cardio.mjs';
 import {gearLabels,gearOptions,equipmentName,exerciseImage} from './gear.mjs';
 import {storage,request,emit,accountStore} from './backend.js';
@@ -116,7 +117,7 @@ function landing(){
  <a href="#workout" class="gc-hero-link"><i>3D</i>${t('对比健身房器械','Compare gym equipment')}${arrow}</a></main>
 </section>
  <section class="method wrap"><div class="section-title"><div><div class="eyebrow">THE FORMA METHOD</div><h2>${t('计划，跟着你变。','Made for real life.')}</h2></div><p>${t('时间、器械、精力都可以变。<br>从今天适合你的那一步开始。','Adjust your time, equipment and energy.<br>Start with what works today.')}</p></div>
- <div class="features">${[[1,'workout','力量训练','Strength','按部位选计划，跟着 3D 示范练习，点亮目标肌肉看发力位置。','Choose a focus, follow a 3D demonstration and inspect the muscles involved.'],[2,'food','一日三餐','Everyday meals','从 96 道食谱挑选三餐，查看食材克重、热量、做法和七日餐单。','Explore 96 recipes, ingredient weights and calories, cooking steps and a weekly menu.'],[3,'health','每周回顾','Weekly review','回看自己完成的训练、睡眠和饮食记录，决定下周练多少。','Review your activity, sleep and meal logs before planning the week ahead.']].map(([n,url,z,e,desc,eng])=>`<a href="#${url}">${icon(n,122)}<h3>${t(z,e)} ${arrow}</h3><p>${t(desc,eng)}</p></a>`).join('')}</div></section>
+ <div class="features">${[[1,'workout','力量训练','Strength','按部位选计划，跟着 3D 示范练习，点亮目标肌肉看发力位置。','Choose a focus, follow a 3D demonstration and inspect the muscles involved.'],[2,'food','一日三餐','Everyday meals','从 300 道中式、西式和融合菜中搭配三餐，查看食材用量、热量和七日餐单。','Plan a week with 300 Chinese, Western and fusion recipes, portions and calories.'],[3,'health','每周回顾','Weekly review','回看自己完成的训练、睡眠和饮食记录，决定下周练多少。','Review your activity, sleep and meal logs before planning the week ahead.']].map(([n,url,z,e,desc,eng])=>`<a href="#${url}">${icon(n,122)}<h3>${t(z,e)} ${arrow}</h3><p>${t(desc,eng)}</p></a>`).join('')}</div></section>
  <section class="faq wrap"><h2>${t('开始之前','Before you start')}</h2><div>${[
  [t('没有运动基础也能用吗？','Is this beginner friendly?'),t('可以从 15 分钟徒手练习开始，累了可以暂停。孕产期、有伤病或运动限制时，请先获得专业建议。','Start with a short bodyweight session. Seek professional guidance first if pregnant, postpartum, injured or restricted.')],
  [t('我的数据保存在哪里？','Where do my records go?'),t('游客记录仅保存在这个浏览器。登录后可确认导入本地计划，在其他设备继续。','Guest records stay in this browser. After signing in you can choose to import your plan and sync across devices.')],
@@ -156,6 +157,12 @@ function render(scroll=false){
  }
  if(!openedDemo&&!busy&&route()==='workout'&&params.has('program')&&(params.get('program')==='full'||Object.hasOwn(groups,params.get('program')))){
   openedDemo=true;void act('program-'+params.get('program')+'-'+(params.get('gear')||''));
+ }
+ if(!busy&&!openedDemo&&route()==='food'&&params.has('cookbook')){
+  openedDemo=true;
+  const value=params.get('cookbook'),style=Object.hasOwn(cuisines,value)?value:Object.hasOwn(regions,value)?'cn':cuisineOf(state);
+  const u=new URL(location.href);u.searchParams.delete('cookbook');history.replaceState({},'',u);
+  openShelf('meal',null,{cuisine:style,flavour:Object.hasOwn(regions,value)?value:'all'});
  }
  if(!busy&&!openedDemo&&['health','home','workout'].includes(route())&&['log','plan'].includes(params.get('cardio'))){
   openedDemo=true;const url=new URL(location.href);url.searchParams.delete('cardio');history.replaceState({},'',url);
@@ -329,9 +336,9 @@ function allLifts(){
 let shelf=null;
 const selectControl=(k,label,options,current)=>`<label class="filter-control"><span>${label}</span><select data-filter="${k}">${Object.entries(options).map(([val,l])=>`<option value="${val}" ${String(current)===val?'selected':''}>${l}</option>`).join('')}</select></label>`;
 const dishes=()=>[0,1,2].map((i)=>{const id=state.meals?.[i];return recipes[id]?.slot===i?id:menuFor(state,day)[i]});
-function openShelf(type,slot=null){
+function openShelf(type,slot=null,selection={}){
  const lift=type==='lift',m=lift&&slot!==null?movements[plan().moves[slot]?.key]:null;
- shelf={type,slot,query:'',group:m?.group||'all',gear:m?'mine':'all',level:'all',time:'all',meal:slot===null?'all':String(slot),scroll:0};
+ shelf={type,slot,cuisine:cuisineOf(state),flavour:groupOf(state),...selection,query:'',group:m?.group||'all',gear:m?'mine':'all',level:'all',time:'all',meal:slot===null?'all':String(slot),scroll:0};
  drawShelf();
 }
 const gymFilters=()=>({cable:t('龙门架','Cables'),weights:t('哑铃','Dumbbells'),butterfly:t('蝴蝶机','Pec deck'),smith:t('史密斯机','Smith'),barbell:t('杠铃','Barbells'),machine:t('固定器械','Machines')});
@@ -364,10 +371,10 @@ function directoryResults(){
 function drawShelf(){
  const q=shelf,lift=q.type==='lift',slot=q.slot;
  const title=lift?t('力量动作库','Exercise library'):t('三餐食谱库','Recipe library');
- const prompt=lift?t('搜索动作或肌肉，如臀桥、股四头肌','Search movement or muscle'):t('搜索菜名或食材，如豆腐、三文鱼','Search recipe or ingredient');
+ const prompt=lift?t('搜索动作或肌肉，如臀桥、股四头肌','Search movement or muscle'):t('搜菜名、食材或风味','Search dish, ingredient or style');
  const context=lift?(slot===null?t('按肌群和器械查找，点开查看动作分解。','Pick a muscle or equipment and open any movement.') :
  t('替换第 ','Replace step ')+(slot+1)+t(' 项 · ',' · ')+moveTitle(plan().moves[slot])):t('已按饮食偏好筛选 · ','Diet preference · ')+dietText()[state.diet];
- show(title,`<p class="library-intro">${context}</p>
+ show(title,`<p class="library-intro">${context}</p>${lift?'':cuisinePicker(q,true)}
  ${lift?`<div class="gym-filters">${Object.entries(gymFilters()).map(([k,v])=>button('gymFilter-'+k,v,'','data-gym-filter="'+k+'" aria-pressed="'+(q.gear===k)+'"')).join('')}</div>`:''}
  <div class="shelf-controls"><input id="library-q" aria-label="${prompt}" autocomplete="off" type="search" placeholder="${prompt}" value="${esc(q.query)}">
  <div class="selectors">${lift?selectControl('group',t('训练部位','Muscle'),{all:t('全部肌群','All muscles'),...groupOpts()},q.group)+
@@ -389,9 +396,9 @@ function listResults(){
  (q.gear==='all'||q.gear==='weights'&&(m.gear==='dumbbell'||m.equipment==='bench')||q.gear==='butterfly'&&['pecdeck','reversepec'].includes(key)||q.gear===m.gear||q.gear===m.equipment||q.gear==='mine'&&suitable.includes(key)&&(p.gear!=='gym'||m.gear!=='body'))&&match([m.name,m.aliases||[],cues[key],m.muscles,groups[m.group],gearLabels[m.gear],equipmentName(m,true),equipmentName(m,false)])
  ).sort(([a],[b])=>Number(chosen.includes(a))-Number(chosen.includes(b))||Number(movements[b].gear===p.gear)-Number(movements[a].gear===p.gear)).map(([key,m])=>
  button('lift-'+key,`${exerciseImage(key)}<span><b>${esc(tr(m.name))}</b><em class="lift-hint">${esc(tr(cues[key]))}</em><small>${muscleName(m.group)} · ${equipmentName(m,en)} · ${levelName(m.level)}</small></span>${chosen.includes(key)?lab('selected',t('今日','Today')):arrow}`,'result-row lift-entry')):
- [0,1,2].filter(i=>q.meal==='all'||String(i)===q.meal).flatMap(i=>mealPool(state,i)).filter(id=>{
-  const r=recipes[id];return (q.time==='all'||r.minutes<=Number(q.time))&&match([r.name,r.protein,r.ingredients.map(v=>v.slice(0,2))])
- }).map(id=>{const r=recipes[id];return button('recipe-'+id,`<span><b>${esc(tr(r.name))}</b><small>${slotName(r.slot)} · ${minutes(r.minutes)} · ${dietName(r.diet)}</small></span>${current.includes(id)?lab('selected',t('今日','Today')):arrow}`,'result-row')});
+ [0,1,2].filter(i=>q.meal==='all'||String(i)===q.meal).flatMap(i=>mealPool({...state,cuisine:q.cuisine,flavour:q.flavour},i)).filter(id=>{
+  const r=recipes[id];return (q.time==='all'||r.minutes<=Number(q.time))&&match([r.name,recipeGroup(r),cuisines[r.cuisine],r.pairing||[],r.protein,r.ingredients.map(v=>v.slice(0,2)),r.name[0].replaceAll('番茄','西红柿').replaceAll('土豆','马铃薯').replaceAll('青菜','小白菜'),r.ingredients.map(v=>v[0].replaceAll('番茄','西红柿').replaceAll('土豆','马铃薯'))])
+ }).map(id=>{const r=recipes[id];return button('recipe-'+id,`<span><b>${esc(tr(r.name))}</b>${r.pairing?`<em class="blend-note">${esc(tr(r.pairing))}</em>`:''}<small>${slotName(r.slot)} · ${tr(recipeGroup(r))} · ${minutes(r.minutes)} · ${calories(r.kcal)}</small></span>${current.includes(id)?lab('selected',t('今日','Today')):arrow}`,'result-row')});
  $('#library-total').textContent=String(result.length)+(lift?t(' 个动作',' exercises'):t(' 道食谱',' recipes'));
  $('#results').innerHTML=result.join('')||`<p class="empty">${t('没有匹配项。换个关键词，或重置筛选。','No matches. Try a different keyword or reset filters.')}</p>`;
 }
@@ -400,6 +407,7 @@ modal.addEventListener('input',e=>{
  if(e.target.id==='library-q'){shelf.query=e.target.value;listResults()}
 });
 modal.addEventListener('change',e=>{
+ if(e.target.dataset.filter==='flavour'){shelf.flavour=e.target.value;shelf.scroll=0;listResults();return}
  if(e.target.dataset.filter){shelf[e.target.dataset.filter]=e.target.value;listResults()}
 });
 function returnToList(){
@@ -434,11 +442,13 @@ function liftDetails(key){
  show(tr(m.name),returnToList()+`<div class="demo-layout">${demo(key)}<div>${locationKey?`<p class="station-key">${tr(locationKey.name)} · ${tr(facility.zones[locationKey.zone])}</p>`:''}${technique(key)}${slots}${hint(safety())}
  ${button('program-'+m.group,muscleName(m.group)+t('训练计划',' program')+arrow,'text','data-gear="'+(shelf.compare||shelf.directory?'gym':m.gear)+'" data-station="'+key+'"')}</div></div>`,'article-dialog motion-card');
 }
-function setDish(id){
+async function setDish(id){
  const r=recipes[id],slot=r.slot,offset=mealOffset(state,day,slot,id);
- if(offset<0||state.meals?.[slot]>=0)return;
- state.menu||=[0,0,0];state.menu[slot]=offset;
- closeDialog();update();notify(t('已换入','Updated ')+slotName(slot));
+ if(!suitsDiet(r,state.diet)||state.meals?.[slot]>=0)return;
+ if(offset>=0){state.rotation||=state.menu||[0,0,0];state.rotation[slot]=offset;delete state.menu}
+ if(offset<0){state.mealChoices||=[-1,-1,-1];state.mealChoices[slot]=id}
+ else if(state.mealChoices)state.mealChoices[slot]=-1;
+ closeDialog();const saved=persist();render();if(await saved)notify(t('已换入','Updated ')+slotName(slot));
 }
 const calories=v=>v+t(' 千卡',' kcal');
 function sources(r){
@@ -450,9 +460,10 @@ function sources(r){
 function recipeDetails(id,origin='shelf'){
  const r=recipes[id],slot=r.slot,logged=state.meals?.[slot]>=0,active=dishes()[slot]===id;
  const back=origin==='shelf'?returnToList():origin==='week'?button('weekMeals','← '+t('七日餐单','Weekly menu'),'text back-link'):'';
- const canSwap=mealOffset(state,day,slot,id)>=0&&!logged&&!active;
+ const canSwap=suitsDiet(r,state.diet)&&!logged&&!active;
  const apply=canSwap?mainButton('useDish-'+id,t('换作今天的','Use for today’s ')+slotName(slot)):hint(active?t('这是今天的','Today’s ')+slotName(slot):t('如需更换，请先撤销今天这餐的记录。','Undo the logged meal before swapping.'));
- show(esc(tr(r.name)),`${back}<div class="tags">${lab('group',slotName(slot))}${lab('gear',minutes(r.minutes))}${lab('level',dietName(r.diet))}</div>
+ show(esc(tr(r.name)),`${back}<div class="tags">${lab('group',slotName(slot))}${lab('cuisine',tr(recipeGroup(r)))}${lab('gear',minutes(r.minutes))}${lab('level',dietName(r.diet))}</div>
+ ${r.pairing?`<p class="blend-detail">${esc(tr(r.pairing))}</p>`:''}
  <div class="energy-head"><span>${t('每份估计热量','Estimated per serving')}</span><strong>≈ ${calories(r.kcal)}</strong></div>
  ${labeled(t('主要蛋白质来源','Main protein source'),tr(r.protein))}
  <h3>${t('食材 · 1 人份参考','Ingredients · one serving')}</h3>
@@ -466,9 +477,9 @@ function recipeDetails(id,origin='shelf'){
  ${apply}`,'article-dialog');
 }
 function weekMeals(){
- const week=mealWeek(state,day);
- show(t('七日餐单','Weekly menu'),hint(t('今天显示已选或已记录的菜，之后六天为当前偏好的预览。点菜名可看做法。','Today shows your selections or logs. The next six days preview your current preferences. Select a dish for the method.'))+
- week.map((ids,n)=>`<div class="daymenu"><b>${n?dayAt(day,n).slice(5).replace('-',' / '):t('今天','Today')}</b>${ids.map((id,i)=>button('weekDish-'+id,`<small>${slotName(i)}</small><span>${esc(tr(recipes[id].name))}</span>${arrow}`,'result-row')).join('')}</div>`).join(''),'article-dialog')
+ const week=mealWeek(state,day),small=[0,1,2].some(i=>mealPool(state,i).length<7);
+ show(t('七日餐单','Weekly menu'),hint(cuisineLabel(state)+' · '+dietText()[state.diet])+ (small?hint(t('当前筛选下部分餐次不足 7 道，轮换一遍后会重复。','Some meals have fewer than seven options and repeat after a full cycle.')):'')+hint(t('同一风味内换餐，后续菜单跟着轮换。跨风味自选只替换今天这一餐。点菜名可看做法。','Swaps in this style shift your rotation. Other styles apply to today only. Select a dish for the method.'))+
+ week.map((ids,n)=>`<div class="daymenu"><b>${n?dayAt(day,n).slice(5).replace('-',' / '):t('今天','Today')}</b>${ids.map((id,i)=>button('weekDish-'+id,`<small>${slotName(i)}</small><span>${esc(tr(recipes[id].name))}<em class="week-origin">${tr(recipeGroup(recipes[id]))}</em></span>${arrow}`,'result-row')).join('')}</div>`).join(''),'article-dialog')
 }
 function mealMark(i){
  const art=[
@@ -478,20 +489,68 @@ function mealMark(i){
  ];
  return `<svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${art[i]}</svg>`;
 }
+function cuisineLabel(s){
+ const style=cuisineOf(s);
+ return tr(subgroups(style)?.[groupOf(s)]||cuisines[style]);
+}
+function cuisinePicker(s,library=false){
+ const style=cuisineOf(s),group=groupOf(s),groups=subgroups(style);
+ const choices=Object.entries(cuisines).map(([k,v])=>button((library?'shelfStyle-':'foodStyle-')+k,tr(v),'','aria-pressed="'+(style===k)+'"')).join('');
+ const tabs=`<div class="cuisine-tabs" role="group" aria-label="${t('菜式','Cuisine')}">${choices}</div>`;
+ if(library)return `<div class="library-cuisine">${tabs}${groups?selectControl('flavour',style==='cn'?t('地区','Region'):t('搭配','Blend'),Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,tr(v)])),group):''}</div>`;
+ const keys=groups?Object.keys(groups):[];
+ const visible=keys.slice(0,5);
+ if(groups&&!visible.includes(group))visible.push(group);
+ const options=visible.map(k=>button('foodGroup-'+k,tr(groups[k]),'','aria-pressed="'+(group===k)+'"')).join('');
+ const more=style==='cn'?button('foodRegions',t('更多地区','More')+' <span aria-hidden="true">⌄</span>','regions-open','aria-haspopup="dialog"'):'';
+ return `<section class="cuisine-panel">
+  ${tabs}
+  ${groups?`<div class="flavour-options ${style}" role="group" aria-label="${t('选择风味','Choose a style')}">${options}${more}</div>`:''}
+ </section>`;
+}
+function regionDialog(){
+ const label=t('选择中餐地区','Chinese regions');
+ const options=Object.entries(regions).map(([k,v])=>{
+  const count=[0,1,2].reduce((n,i)=>n+mealPool({...state,cuisine:'cn',flavour:k},i).length,0);
+  return button('foodGroup-'+k,'<b>'+tr(v)+'</b><small>'+count+t(' 道',' dishes')+'</small>','','aria-pressed="'+(groupOf(state)===k)+'"');
+ }).join('');
+ show(label,hint(t('按地方风味改编的家常做法，数量已按饮食偏好筛选。','Home adaptations by region, filtered by your dietary preference.'))+`<div class="region-grid">${options}</div>`,'region-dialog');
+}
+function restartRotation(){
+ delete state.menu;delete state.mealChoices;delete state.rotation;
+ for(const [slot,id] of (state.meals||[]).entries()){
+  if(id<0)continue;
+  const offset=mealOffset(state,day,slot,id);
+  if(offset>0){state.rotation||=[0,0,0];state.rotation[slot]=offset}
+ }
+}
+function changeCuisine(style,group){
+ if(!Object.hasOwn(cuisines,style)||group!=='all'&&!Object.hasOwn(subgroups(style)||{},group))return;
+ if(modal.open)closeDialog();
+ if(cuisineOf(state)===style&&groupOf(state)===group)return;
+ state.cuisine=style;state.flavour=group;restartRotation();
+ update();
+ const button=$('[data-do="foodGroup-'+group+'"]')||$('[data-do="foodStyle-'+style+'"]');
+ button?.focus({preventScroll:true});
+}
 function foodView(){
  const ids=dishes();
- const locked=ids.every((_,i)=>state.meals?.[i]>=0);
+ const counts=ids.map((_,i)=>mealPool(state,i).length);
+ const locked=ids.every((_,i)=>state.meals?.[i]>=0||counts[i]<2&&!(state.mealChoices?.[i]>=0));
  return `<div class="section-title food-head"><h1>${t('今天吃什么','On the menu')}</h1>${button('shopping',t('采购清单','Grocery list'),'outline')}</div>
+ ${cuisinePicker(state)}
  <div class="meal-tools"><div class="filters">${Object.entries(dietText()).map(([key,v])=>button('diet-'+key,v,'outline','aria-pressed="'+(state.diet===key)+'"')).join('')}</div>
- <div class="meal-links">${button('cookbook',t('食谱库','Recipes')+`<strong>${[0,1,2].reduce((n,i)=>n+mealPool(state,i).length,0)}</strong>`,'library-link') }${button('weekMeals',t('七日餐单','Weekly menu'),'quiet') }${!locked?button('shuffle',t('换一组','Refresh menu'),'quiet'):''}</div></div>
+ <div class="meal-links">${button('cookbook',t('食谱库','Recipes')+`<strong>${counts.reduce((a,b)=>a+b,0)}</strong>`,'library-link') }${button('weekMeals',t('七日餐单','Weekly menu'),'quiet') }${!locked?button('shuffle',t('换一组','Refresh menu'),'quiet'):''}</div></div>
+ ${counts.some(n=>n<2)?hint(t('当前筛选下部分餐次只有一道菜。点「自选」可从其他风味搭配。','Some meals have one option. Browse other styles to mix and match.')):''}
  <section class="meals">${ids.map((id,i)=>{
  const logged=state.meals?.[i]>=0,r=recipes[id];
  return `<article class="plate plate-${i}">
  <div class="plate-head"><div class="eyebrow">${mealMark(i)} ${slotName(i)}</div><small>${minutes(r.minutes)}</small></div>
+ <div class="dish-origin">${r.pairing?esc(tr(r.pairing)):tr(recipeGroup(r))}</div>
  <button type="button" data-do="readDish-${id}" class="recipe-title"><h2>${esc(tr(r.name))}</h2>${arrow}</button>
  <div class="plate-summary"><div class="plate-energy">≈ ${calories(r.kcal)} <small>/ ${t('份','serving')}</small></div>${lab('meal',dietName(r.diet))}<p>${esc(r.ingredients.slice(0,4).map(v=>tr(v)).join(t('、',', ')))}</p></div>
  <div class="meal-actions">${button('readDish-'+id,t('做法与食材热量','Method & calories'),'text') }${logged?'':button('browseDish-'+i,t('自选','Browse'),'text')}</div>
- <div class="meal-actions">${button('log-'+i,logged?t('已记录 · 撤销','Logged · Undo'):t('记录这餐','Log meal'),logged?'outline':'black')}${logged?'':button('dish-'+i,t('换一道','Swap'),'quiet')}</div></article>`}).join('')}</section>
+ <div class="meal-actions">${button('log-'+i,logged?t('已记录 · 撤销','Logged · Undo'):t('记录这餐','Log meal'),logged?'outline':'black')}${logged||counts[i]<2&&!(state.mealChoices?.[i]>=0)?'':button('dish-'+i,t('换一道','Swap'),'quiet')}</div></article>`}).join('')}</section>
  ${hint(t('每餐用量为一人份示例。已记录的餐食不会被换掉。过敏原提示见做法，请同时核对包装和交叉接触风险。','One-serving examples. Logged meals stay in place. Read the recipe, packaging and cross-contact warnings for allergens.'))}`
 }
 function shopping(){
@@ -656,6 +715,9 @@ document.addEventListener('submit',async e=>{
 function update(){persist();render()}
 async function act(action,b){
  const [a,arg]=action.split('-'),i=Number(arg);
+ if(['foodStyle','foodGroup','diet','dish','shuffle','useDish','log'].includes(a)&&day!==today()){
+  return show(t('日期已变化','Date changed'),hint(t('请刷新后重新选择今天的餐食。','Reload and choose your meals for the new day.'))+mainButton('reload',t('刷新日期','Reload')));
+ }
  if(routes.includes(a))return go(a);
  if(busy&&!['lang','duration','close','analytics'].includes(a)){
   const label=b.innerHTML;b.disabled=true;b.textContent=t('正在准备…','Preparing…');
@@ -758,24 +820,30 @@ async function act(action,b){
  case 'pick':return openShelf('lift',i);
  case 'lift':return liftDetails(arg);
  case 'useMove':return chooseMove(Number(action.split('-')[2]),arg,shelf?.compare||shelf?.directory||shelf?.slot!=null);
- case 'filtersClear':Object.assign(shelf,{group:'all',gear:'all',level:'all',meal:shelf.slot===null?'all':String(shelf.slot),time:'all',query:'',scroll:0});return drawShelf();
+ case 'filtersClear':Object.assign(shelf,{flavour:'all',group:'all',gear:'all',level:'all',meal:shelf.slot===null?'all':String(shelf.slot),time:'all',query:'',scroll:0});return drawShelf();
  case 'shelfBack':return drawShelf();
  case 'cookbook':return openShelf('meal');
+ case 'foodStyle':if(cuisineOf(state)===arg)return;return changeCuisine(arg,'all');
+ case 'foodGroup':return changeCuisine(cuisineOf(state),arg);
+ case 'foodRegions':return regionDialog();
+ case 'shelfStyle':
+  if(!Object.hasOwn(cuisines,arg)||shelf.cuisine===arg)return;
+  Object.assign(shelf,{cuisine:arg,flavour:'all',scroll:0});return drawShelf();
  case 'browseDish':return openShelf('meal',i);
  case 'recipe':return recipeDetails(i);
  case 'readDish':return recipeDetails(i,'today');
  case 'weekDish':return recipeDetails(i,'week');
  case 'weekMeals':return weekMeals();
  case 'useDish':return setDish(i);
- case 'shuffle':state.menu=nextMenu(state);return update();
+ case 'shuffle':state.rotation=nextMenu(state);delete state.menu;delete state.mealChoices;return update();
  case 'begin':state.anchor||=day;state.configured=true;state.moveIds=plan().moves.map(m=>m.key);persist();if(!state.steps)emit('workout_started');return guide(plan().moves.findIndex(m=>!m.done));
  case 'pause':if(clock.running)clock.rest=Math.max(0,clock.end-Date.now());else clock.end=Date.now()+clock.rest;clock.running=!clock.running;b.textContent=clock.running?t('暂停','Pause'):t('继续','Resume');return;
  case 'back':return guide(i);
  case 'next':state.steps=(state.steps||0)|(1<<i);persist();render();return i===4?finishForm():guide(i+1);
  case 'finish':return finishForm();
- case 'diet':if(state.diet===arg)return;state.diet=arg;state.menu=[0,0,0];return update();
+ case 'diet':if(state.diet===arg)return;state.diet=arg;restartRotation();return update();
  case 'log':state.meals||=[-1,-1,-1];state.meals[i]=state.meals[i]>=0?-1:menuFor(state,day)[i];mark('meal',state.meals.some(v=>v>=0));return update();
- case 'dish':if(state.meals?.[i]>=0)return;state.menu=nextMenu(state,i);return update();
+ case 'dish':if(state.meals?.[i]>=0)return;state.rotation=nextMenu(state,i);delete state.menu;if(state.mealChoices)state.mealChoices[i]=-1;return update();
  case 'shopping':return shopping();
  case 'record':return recordForm();
  }

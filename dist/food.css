@@ -1,0 +1,61 @@
+/* The same three choices control the plan and the one-meal picker. */
+.cuisine-panel{display:flex;align-items:center;flex-wrap:wrap;gap:14px 26px;margin:0 0 20px;padding:0 0 20px;border-bottom:1px solid var(--rule)}
+.cuisine-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:30px;background:#e7eae2;width:min(100%,330px)}
+.cuisine-tabs button,.flavour-options button,.region-grid button{border-radius:30px;font-size:14px;min-height:44px;padding:6px 10px;line-height:1.35;color:var(--ink);font-weight:550;transition:background .16s,color .16s}
+.cuisine-tabs button[aria-pressed=true],.region-grid button[aria-pressed=true]{background:#212a20;color:#f8fbea}
+.flavour-options{display:flex;gap:6px;flex-wrap:wrap}
+.flavour-options button{font-weight:500;border:1px solid transparent;color:#4e5845}
+.flavour-options button[aria-pressed=true]{color:#304018;background:#e6f5c7;border-color:#cdddab;font-weight:650}
+.flavour-options .regions-open{border-color:#d7dbce}
+.regions-open span{display:inline-block;transform:translateY(-2px);margin-left:3px}
+.region-dialog{width:min(720px,94vw)}
+.region-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:22px 0 6px}
+.region-grid button{border-radius:16px;background:#f0f2eb;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;text-align:left;min-height:76px;padding:12px 15px}
+.region-grid button small{font-size:12px;color:#59644d}
+.region-grid button[aria-pressed=true] small{color:var(--lime)}
+.library-cuisine{display:flex;align-items:end;gap:18px;margin:0 0 14px}
+.library-cuisine .cuisine-tabs{flex:1 1 60%}
+.library-cuisine .filter-control{flex:1 1 40%}
+.meals .dish-origin{margin:18px var(--edge) 0;font-size:13px;font-weight:600;color:var(--tone)}
+.meals .plate .recipe-title{padding-top:6px}
+.daymenu .week-origin{display:block;font-size:12px;color:#5a674b;font-weight:400;font-style:normal;margin-top:4px}
+@media(hover:hover){
+ .flavour-options button:not([aria-pressed=true]):hover,.cuisine-tabs button:not([aria-pressed=true]):hover,.region-grid button:not([aria-pressed=true]):hover{background:#dbe5cf}
+}
+@media(max-width:740px){
+ .cuisine-panel{gap:10px;margin-bottom:14px;padding-bottom:14px}
+ .cuisine-tabs,.flavour-options{width:100%}
+ .flavour-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .flavour-options.fusion{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .flavour-options button{padding:5px 1px;font-size:13px}
+ .flavour-options.cn:has(:nth-child(7)) button:first-child{grid-column:1/-1}
+ .region-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:15px}
+ .region-grid button{min-height:64px;padding:10px 12px}
+ .library-cuisine{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ .library-cuisine .filter-control{display:flex;align-items:center;gap:10px}
+ .library-cuisine .filter-control span{flex:none;margin:0}
+ .library-cuisine .filter-control select{flex:1;min-width:0}
+ .cuisine-tabs button{padding:5px 2px}
+ html[lang^=en] .flavour-options.fusion{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .flavour-options.fusion{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .region-grid button{padding:9px}
+ .library-cuisine .cuisine-tabs button{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){
+ .cuisine-tabs button,.flavour-options button,.region-grid button{transition:none}
+}
+.result-row .blend-note,.blend-detail{display:block;font-style:normal;line-height:1.5;color:#50653c}
+.result-row .blend-note{font-size:13px;font-weight:500;margin-top:5px}
+.blend-detail{font-size:16px;font-weight:600;margin-top:10px}
+.meals .dish-origin{line-height:1.55}
+@media(max-width:740px){
+ .workspace .section-title.food-head{margin-bottom:12px}
+ .cuisine-panel{gap:6px;padding-bottom:8px;margin-bottom:9px}
+ .meal-tools{gap:8px;margin-bottom:13px}
+ .meals .plate-head{padding-block:10px}
+ .meals .dish-origin{margin-top:12px}
+ .meals .plate .recipe-title{padding-block:4px 8px}
+ .meals .plate .meal-actions:last-child{padding-top:9px}
+}

@@ -1,3 +1,4 @@
+import {cuisineOf,groupOf,inCuisine,suitsDiet} from './cuisines.mjs';
 import {goals,efforts,dayAt,weekKind,resetDay,eligibleLift,upcomingMoves} from './base.mjs';
 import {programs,programCopy,variants,strengthGroups,sessionPosition} from './programs.mjs';
 import {movements,groups} from './movements.mjs';
@@ -200,7 +201,7 @@ export function updatePreferences(s,day,patch){
    delete schedule[day];putSchedule(next,schedule);
   }
  }
- if(different('diet'))next.menu=[0,0,0];
+ if(different('diet')){next.menu=[0,0,0];delete next.mealChoices;delete next.rotation}
  return next;
 }
 export function requiresPlanConfirmation(before,next){
@@ -250,58 +251,65 @@ export function replacePlannedMove(s,day,history,date,slot,key){
 // Legacy ids 0–11 retain their original meal and slot. Every slot has its own
 // independent, full-length cycle. An offset is always relative to today's base.
 export const meals=recipes.map(r=>[...r.name,...[0,1].map(n=>r.ingredients.map(v=>v[n]).join(n?', ':'、')),r.diet]);
-// Each column is one day. Every eligible recipe occurs once in its slot.
-// Column order deliberately varies staples and main proteins within a day.
-const cycles={
- any:[
-  [24,15,1,91,12,33,0,31,28,17,23,36,30,19,37,90,32,29,16,13,22,35,20,2,27,3,14,21,18,26,25,34],
-  [4,60,6,49,38,42,63,44,43,62,93,92,52,54,48,46,5,7,59,51,40,53,57,58,55,50,41,56,45,61,47,39],
-  [66,65,80,70,87,76,75,85,72,95,84,69,68,74,94,10,77,8,78,88,82,9,11,79,67,89,83,71,81,64,86,73],
- ],
- vegetarian:[
-  [14,2,24,18,0,13,3,19,27,15,22,12,23,16,25,17,1,21,26,20],
-  [52,38,7,50,44,43,6,49,46,5,41,51,47,42,48,45,53,92,39,40],
-  [67,73,11,95,9,64,76,75,66,10,78,77,70,72,94,68,69,71,74,65],
- ],
- plant:[
-  [2,3,16,13,14,12,18,20,19,15,17],
-  [45,7,40,44,41,38,39,43,6,42,46],
-  [67,70,65,71,11,10,68,66,94,64,69],
- ],
-};
+// Each slot has its own cycle. Interleave regions instead of returning an entire
+// province in a single block. Start a different region at each meal.
+const cache=new Map();
 export function mealPool(s,slot){
- return (Object.hasOwn(cycles,s.diet)?cycles[s.diet]:cycles.any)[slot].slice();
+ const style=cuisineOf(s),group=groupOf(s),key=[style,group,s.diet,slot].join('/');
+ if(!cache.has(key)){
+  const buckets=new Map();
+  recipes.forEach((r,id)=>{
+   if(r.slot!==slot||!inCuisine(s,r)||!suitsDiet(r,s.diet))return;
+   if(!buckets.has(r.flavour))buckets.set(r.flavour,[]);
+   buckets.get(r.flavour).push(id);
+  });
+  const ranked=[];
+  for(const [idx,ids] of [...buckets.values()].entries()){
+   // Stagger vegetarian and meat dishes within each group.
+   const byDiet={};
+   for(const id of ids)(byDiet[recipes[id].diet]??=[]).push(id);
+   const spaced=[];
+   for(const [j,set] of Object.values(byDiet).entries()){
+    set.forEach((id,i)=>spaced.push({id,order:(i+(j+1)/4)/set.length}));
+   }
+   spaced.sort((a,b)=>a.order-b.order).forEach(({id},i)=>{
+    const phase=((idx*7+slot*5)%buckets.size)/buckets.size;
+    const position=(i+idx*5+slot*2)%ids.length;
+    ranked.push({id,order:(position+phase)/ids.length});
+   });
+  }
+  cache.set(key,ranked.sort((a,b)=>a.order-b.order).map(e=>e.id));
+ }
+ return cache.get(key).slice();
 }
-const mealBase=(s,day)=>Math.floor(Date.parse(day)/86400000)+(s.meal||0);
+// Stagger slots so similar staples and proteins occur together less often.
+// All slots still visit their entire pool before repeating.
+const mealBase=(s,day,slot)=>{
+ const stride=({sn:6,gd:5,sc:1,hn:3,local:1,eastwest:3})[groupOf(s)]??20;
+ return Math.floor(Date.parse(day)/86400000)+(s.meal||0)+slot*stride;
+};
+const mod=(n,d)=>(n%d+d)%d;
 export function mealOffset(s,day,slot,id){
  const pool=mealPool(s,slot),idx=pool.indexOf(id);
- if(idx<0)return -1;
- return (idx+pool.length-mealBase(s,day)%pool.length)%pool.length;
+ return idx<0?-1:mod(idx-mealBase(s,day,slot),pool.length);
 }
 export function menuFor(s,day){
  return [0,1,2].map(i=>{
+  const manual=s.mealChoices?.[i],r=recipes[manual];
+  if(r?.slot===i&&suitsDiet(r,s.diet))return manual;
   const pool=mealPool(s,i);
-  return pool[(mealBase(s,day)+(s.menu?.[i]||0))%pool.length];
+  return pool[mod(mealBase(s,day,i)+(s.rotation?.[i]??s.menu?.[i]??0),pool.length)];
  });
 }
 export function nextMenu(s,slot){
- const menu=[...(s.menu||[0,0,0])];
+ const menu=[...(s.rotation||s.menu||[0,0,0])];
  for(let i=0;i<3;i++)if((slot===undefined||slot===i)&&!(s.meals?.[i]>=0))menu[i]=(menu[i]+1)%mealPool(s,i).length;
  return menu;
 }
 export function mealWeek(s,day){
- const today=menuFor(s,day).map((id,i)=>recipes[s.meals?.[i]]?.slot===i?s.meals[i]:id);
- const menus=[today],used=new Set(today);
- for(let n=1;n<7;n++){
-  const date=dayAt(day,n);
-  const ids=menuFor({...s,menu:undefined},date);
-  // If today's manual choice was due this week, put the displaced dish
-  // into its place, leaving the remaining dates untouched.
-  ids.forEach((id,i)=>{
-   if(used.has(id))ids[i]=menuFor({...s,menu:undefined},day)[i];
-   used.add(ids[i]);
-  });
-  menus.push(ids);
- }
- return menus;
+ const initial=menuFor(s,day).map((id,i)=>recipes[s.meals?.[i]]?.slot===i?s.meals[i]:id);
+ // A rotation persists across days. One-off dishes from outside the current
+ // cuisine and recorded meals apply only to today, as in the account rollover.
+ const regular=resetDay(s,day);
+ return [initial,...Array.from({length:6},(_,n)=>menuFor(regular,dayAt(day,n+1)))];
 }

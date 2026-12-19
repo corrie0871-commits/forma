@@ -19,6 +19,9 @@ export function resetDay(s,day){
  const {goal,minutes,meal,waist,level,gear,diet,frequency,focus,anchor,configured}=s;
  const next={...fresh(),goal,minutes,meal,waist,level,gear,diet,frequency,focus:focus||'full',anchor,configured};
  if(s.variant!==undefined)next.variant=s.variant;
+ if(s.cuisine!==undefined)next.cuisine=s.cuisine;
+ if(s.flavour!==undefined)next.flavour=s.flavour;
+ if(s.rotation)next.rotation=[...s.rotation];
  const schedule=upcomingMoves(s.moveSchedule,day);
  if(schedule)next.moveSchedule=schedule;
  const cardio=upcomingMoves(s.cardioSchedule,day);

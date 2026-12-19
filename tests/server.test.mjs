@@ -58,11 +58,11 @@ test('plan preferences survive a Beijing day boundary; daily overrides only rema
  let current=new Date('2026-12-16T15:59:00Z')
  const f=await fixture(t,{now:()=>current}),client=f.client()
  const a=(await client('register','POST',registration('planner'))).data
- const profile={level:'regular',gear:'dumbbell',diet:'plant',frequency:4,anchor:'2026-12-16',configured:true,waist:'66.0'}
- const daily={short:true,ready:'low',steps:31,swaps:13,menu:[0,2,6],meals:[0,-1,6],sessionMinutes:20,workoutKind:'walk',effort:'刚刚好',sleep:6.5,measured:true,bodyOnly:true}
+ const profile={cuisine:'cn',flavour:'sn',rotation:[0,1,0],level:'regular',gear:'dumbbell',diet:'plant',frequency:4,anchor:'2026-12-16',configured:true,waist:'66.0'}
+ const daily={short:true,ready:'low',steps:31,swaps:13,menu:[0,2,6],meals:[96,273,106],mealChoices:[-1,273,-1],sessionMinutes:20,workoutKind:'walk',effort:'刚刚好',sleep:6.5,measured:true,bodyOnly:true}
  const state={...a.state,...profile,...daily,adjusted:true,water:1,done:['move','meal']}
  const put=(state)=>client('state','PUT',{version:a.version,day:a.day,state})
- for(const bad of [{gear:'cable'},{level:'x'},{frequency:'4'},{anchor:'2026-02-30'},{anchor:0},{meals:[1,2]},{menu:[-1,0,1]},{meals:[0,1,101]},{meals:[1,'2',3]},{swaps:32},{steps:-1},{sessionMinutes:61},{measured:'yes'},{waist:[66]}]){
+ for(const bad of [{cuisine:'fake'},{cuisine:'fusion',flavour:'sn'},{flavour:'__proto__'},{flavour:[]},{rotation:[0,5,-1]},{mealChoices:[0,2,1]},{meals:[300,-1,-1]},{gear:'cable'},{level:'x'},{frequency:'4'},{anchor:'2026-02-30'},{anchor:0},{meals:[1,2]},{menu:[-1,0,1]},{meals:[0,1,101]},{meals:[1,'2',3]},{swaps:32},{steps:-1},{sessionMinutes:61},{measured:'yes'},{waist:[66]}]){
   assert.equal((await put({...state,...bad})).status,400)
  }
  assert.equal((await put(state)).status,200)

@@ -7,7 +7,7 @@ const day='2026-12-31';
 const profile={...fresh(),anchor:day,configured:true};
 const ids=p=>p.moves.map(m=>m.key);
 const pair=a=>Array.isArray(a)&&a.length===2&&a.every(v=>typeof v==='string'&&v.trim().length>0);
-const diets={any:32,vegetarian:20,plant:11};
+import {regions,subgroups} from '../dist/cuisines.mjs';
 
 test('all nine groups have at least three entry-level bodyweight lifts with original bilingual technique',()=>{
  const all=Object.values(movements);
@@ -82,14 +82,15 @@ test('saved choices are stable, locked steps cannot be changed and equipment nev
  assert.deepEqual(ids(buildPlan({...profile,goal:goals[2],moveIds:ids(legacy),steps:3},day)),ids(legacy));
 });
 
-test('96 distinct bilingual recipes have portions, identifiers, method, timing and allergen notes',()=>{
- assert.equal(recipes.length,96);
+test('300 distinct bilingual recipes have portions, identifiers, method, timing and allergen notes',()=>{
+ assert.equal(recipes.length,300);
  for(const i of [0,1])assert.equal(new Set(recipes.map(r=>r.name[i])).size,recipes.length);
  for(const [id,r] of recipes.entries()){
   assert.ok(r.minutes>0&&r.minutes<=60);
   assert.ok(r.ingredients.length>=3&&r.ingredients.every(v=>v.length===4&&v.every(q=>q.trim())));
   assert.ok(r.ingredients.some(v=>v[0]===r.protein[0]));
   assert.equal(r.steps.length,4);
+  if(r.cuisine==='fusion')assert.ok(pair(r.pairing)&&r.pairing.every(v=>v.includes(' × ')),r.name[0]);
   assert.ok([r.name,r.protein,...r.steps,r.allergens].every(pair));
   assert.doesNotMatch(JSON.stringify(r),/undefined|with \.|用调味|。。/);
   if(id<12)assert.equal(r.slot,Math.floor(id/4));
@@ -99,49 +100,61 @@ test('96 distinct bilingual recipes have portions, identifiers, method, timing a
  }
 });
 
-test('32, 20 and 11 day cycles exhaust the matching catalogue once and vary staple and main protein each day',()=>{
- for(const [diet,count] of Object.entries(diets)){
-  const s={...profile,diet};
-  const cycle=Array.from({length:count},(_,n)=>menuFor(s,dayAt(day,n)));
-  assert.deepEqual(menuFor(s,dayAt(day,count)),cycle[0]);
-  for(const meal of cycle){
-   const r=meal.map(k=>recipes[k]);
-   assert.equal(new Set(r.map(d=>d.ingredients[0][0])).size,3);
-   assert.equal(new Set(r.map(d=>d.protein[0].replace(/.*豆腐$/,'豆腐').replace(/.*[鱼虾].*/,'水产').replace(/.*豆乳.*/,'豆乳'))).size,3);
-  }
-  for(let i=0;i<3;i++){
-   const valid=recipes.flatMap((r,k)=>r.slot===i&&(diet==='any'||r.diet==='p'||diet==='vegetarian'&&r.diet==='v')?[k]:[]);
-   assert.equal(valid.length,count);
-   assert.deepEqual(new Set(mealPool(s,i)),new Set(valid));
-   assert.deepEqual(new Set(cycle.map(menu=>menu[i])),new Set(valid));
-   let state=s;
-   const used=new Set();
-   for(let n=0;n<count;n++){
-    const choice=menuFor(state,day);
-    used.add(choice[i]);
-    assert.equal(mealOffset(s,day,i,choice[i]),n);
-    for(let j=0;j<3;j++)if(i!==j)assert.equal(choice[j],cycle[0][j]);
-    state={...s,menu:nextMenu(state,i)};
+test('all cuisines and diets offer real options in every slot, cycling once through every eligible recipe',()=>{
+ const counts={cn:205,west:50,fusion:45};
+ assert.equal(Object.keys(regions).length,16);
+ for(const [cuisine,count] of Object.entries(counts)){
+  assert.equal(recipes.filter(r=>r.cuisine===cuisine).length,count);
+  for(const flavour of Object.keys(subgroups(cuisine)||{all:1}))for(const diet of ['any','vegetarian','plant']){
+   const s={...profile,cuisine,flavour,diet};
+   const week=mealWeek(s,day);
+   for(let i=0;i<3;i++){
+    const valid=recipes.flatMap((r,k)=>r.slot===i&&r.cuisine===cuisine&&(flavour==='all'||r.flavour===flavour)&&
+     (diet==='any'||r.diet==='p'||diet==='vegetarian'&&r.diet==='v')?[k]:[]);
+    assert.ok(valid.length>=1,[cuisine,flavour,diet,i].join('/'));
+    if(diet==='any'&&['sn','gd','sc','hn'].includes(flavour))assert.equal(valid.length,7);
+    assert.deepEqual(new Set(mealPool(s,i)),new Set(valid));
+    assert.equal(new Set(week.map(ids=>ids[i])).size,Math.min(7,valid.length));
+    const cycle=Array.from({length:valid.length},(_,n)=>menuFor(s,dayAt(day,n))[i]);
+    assert.deepEqual(new Set(cycle),new Set(valid));
+    assert.equal(menuFor(s,dayAt(day,valid.length))[i],cycle[0]);
+    let state=s;
+    for(const [n,id] of cycle.entries()){
+     const chosen=menuFor(state,day);
+     assert.equal(chosen[i],id);assert.equal(mealOffset(s,day,i,id),n);
+     for(let j=0;j<3;j++)if(i!==j)assert.equal(chosen[j],week[0][j]);
+     state={...s,rotation:nextMenu(state,i)};
+    }
    }
-   assert.equal(used.size,count);
+   const selected={...s,rotation:nextMenu(s),meals:[week[0][0],-1,-1]};
+   const locked=structuredClone(selected),preview=mealWeek(selected,day);
+   assert.equal(preview.length,7);
+   assert.equal(preview[0][0],week[0][0]);
+   assert.equal(nextMenu(selected)[0],selected.rotation[0]);
+   for(let n=1;n<7;n++){
+    const date=dayAt(day,n);
+    assert.deepEqual(preview[n],menuFor(resetDay(selected,date),date));
+   }
+   assert.deepEqual(selected,locked);
   }
  }
- assert.equal(mealOffset({...profile,diet:'plant'},day,0,0),-1);
 });
 
-test('weekly preview keeps logged choices and skips collisions even when tomorrow’s entire menu is selected today',()=>{
- for(const [diet,count] of Object.entries(diets))for(let n=0;n<count;n++){
-  const d=dayAt(day,n),s={...profile,diet};
-  const tomorrow=menuFor(s,dayAt(d,1));
-  const selected={...s,menu:nextMenu(s),meals:[tomorrow[0],-1,-1]};
-  const original=structuredClone(selected),result=mealWeek(selected,d);
-  assert.equal(result.length,7);assert.equal(new Set(result.flat()).size,21);
-  assert.deepEqual(result[0],tomorrow);
-  assert.deepEqual(result[1],menuFor(s,d));
-  assert.deepEqual(nextMenu(selected),[1,2,2]);assert.deepEqual(selected,original);
-  for(const ids of result)ids.forEach((id,i)=>assert.ok(mealPool(s,i).includes(id)));
- }
+test('cross-style choices are for today only, respect diet and preserve the other two meals',()=>{
+ const tomorrow=dayAt(day,1),s={...profile,cuisine:'cn',flavour:'sn',diet:'plant'};
+ const m={...s,mealChoices:[-1,273,-1]},week=mealWeek(m,day),regular=mealWeek(s,day);
+ assert.deepEqual(week[0],[regular[0][0],273,regular[0][2]]);
+ assert.deepEqual(week.slice(1),regular.slice(1));
+ assert.equal(mealOffset(s,day,1,273),-1);
+ assert.deepEqual(menuFor({...s,mealChoices:[-1,275,-1]},day),regular[0]);
+ assert.deepEqual(menuFor(resetDay(m,tomorrow),tomorrow),regular[1]);
+ assert.equal(resetDay(m,tomorrow).mealChoices,undefined);
+ const swaps={...s,rotation:nextMenu(s)};
+ assert.deepEqual(mealWeek(swaps,day)[1],menuFor(s,dayAt(day,2)));
+ assert.ok(recipes[276].ingredients.some(row=>row[3]==='60 g drained'));
+ assert.match(recipes[259].steps[0][0],/整片/);
 });
+
 
 test('every strength lift has a plain-language cue, thumbnail and equipment metadata',async()=>{
  const {readFile}=await import('node:fs/promises');

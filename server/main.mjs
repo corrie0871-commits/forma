@@ -1,3 +1,5 @@
+import {cuisines,subgroups} from '../dist/cuisines.mjs';
+import {recipes} from '../dist/recipes.mjs';
 import {events} from '../dist/metrics-labels.mjs';
 import {movements} from '../dist/movements.mjs';
 import {validCardio} from '../dist/cardio.mjs';
@@ -17,19 +19,19 @@ const fail=(code,message)=>Object.assign(new Error(message),{status:code});
 const hash=x=>createHash('sha256').update(x).digest('hex');
 const token=()=>randomBytes(32).toString('base64url');
 export const goals=['提升力量与线条','建立规律运动习惯','改善体能与精神状态'];
-const dailyKeys=['cardioLog','ready','short','bodyOnly','steps','swaps','moveIds','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
+const dailyKeys=['mealChoices','cardioLog','ready','short','bodyOnly','steps','swaps','moveIds','meals','menu','measured','sessionMinutes','workoutKind','effort','sleep'];
 const movementIds=new Set([
  ...Object.keys(movements),
  'warm','roll','side','walk','march','release','cool','heel','touch','swing','reach','breathe','ankle','slow','stepback','knee','pace','shift','sway'
 ]);
 const validMove=id=>id===''||(typeof id==='string'&&/^[a-z]{1,40}$/.test(id)&&movementIds.has(id));
 const enumFields={
- level:['new','regular'],gear:['body','band','dumbbell','gym'],diet:['any','plant','vegetarian'],variant:[0,1,2],
+ cuisine:Object.keys(cuisines),level:['new','regular'],gear:['body','band','dumbbell','gym'],diet:['any','plant','vegetarian'],variant:[0,1,2],
  focus:['full','quads','glutes','hamstrings','calves','chest','back','shoulders','arms','core'],
  frequency:[2,3,4],ready:['good','low','pause'],workoutKind:['strength','walk','recovery']
 };
 const flags=['short','configured','measured','bodyOnly'];
-const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor','moveSchedule','cardioSchedule',...Object.keys(enumFields),...flags,...dailyKeys]);
+const allowed=new Set(['done','water','goal','minutes','adjusted','meal','waist','anchor','rotation','flavour','moveSchedule','cardioSchedule',...Object.keys(enumFields),...flags,...dailyKeys]);
 const between=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
 const isDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 function validateSchedule(s,day){
@@ -84,7 +86,13 @@ export function validateState(s,day){
  for(const k of flags)if(s[k]!==undefined&&typeof s[k]!=='boolean')throw fail(400,'记录选项不正确');
  for(const k of ['steps','swaps','sessionMinutes'])if(s[k]!==undefined&&!between(s[k],0,k==='sessionMinutes'?60:31))throw fail(400,'训练进度不正确');
  if(s.moveIds!==undefined&&(!Array.isArray(s.moveIds)||s.moveIds.length!==5||![...s.moveIds].every(validMove)))throw fail(400,'动作选择不正确');
- for(const k of ['menu','meals'])if(s[k]!==undefined&&(!Array.isArray(s[k])||s[k].length!==3||s[k].some(v=>!between(v,k==='menu'?0:-1,100))))throw fail(400,'餐食记录不正确');
+ if(s.flavour!==undefined&&(typeof s.flavour!=='string'||s.flavour!=='all'&&!Object.hasOwn(subgroups(s.cuisine||'cn')||{},s.flavour)))throw fail(400,'菜系选择不正确');
+ for(const k of ['menu','rotation','meals','mealChoices']){
+  if(s[k]===undefined)continue;
+  // Older releases accepted IDs 0–100 in any slot. Preserve legacy payloads.
+  if(!Array.isArray(s[k])||s[k].length!==3||![...s[k]].every((v,i)=>k==='menu'||k==='rotation'?between(v,0,100):
+    between(v,-1,recipes.length-1)&&(v===-1||k==='meals'&&v<=100||recipes[v].slot===i)))throw fail(400,'餐食记录不正确');
+ }
  if(s.anchor!==undefined&&!isDate(s.anchor))throw fail(400,'计划日期不正确');
  if(s.moveSchedule!==undefined)validateSchedule(s,day);
  if(!validCardio(s,day,day&&dayAt(day,6)))throw fail(400,'有氧训练项目、日期或时长不正确');
