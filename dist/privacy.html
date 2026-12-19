@@ -1,1 +1,144 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FORMA 数据保存说明</title><link rel="stylesheet" href="style.css"><body><article class="plan" style="margin:50px auto;padding:0 25px"><a href="/">← 返回 FORMA</a><h1>内测版数据保存说明</h1><p>版本 privacy-v1 · 2026-10-28</p><h2>我们保存什么</h2><p>用户名、密码的加盐哈希、恢复码哈希、登录会话，以及你主动记录的目标、训练完成情况、饮水、餐食行动、腰围与训练感受。身体与行动记录在数据库中加密保存。此内测版仅供成年人使用，不提供疾病诊断、医疗监护或效果保证。</p><h2>用途与访问</h2><p>数据用于保存和同步你的计划、展示真实记录，以及维护账户安全。用户记录按账户隔离。服务运营者负责服务器维护，不代表数据对运营者绝对不可访问。请勿提交身份证、银行卡、详细病历或其他不必要的敏感信息。</p><h2>AI 数据处理</h2><p>基础规则建议在本站服务器处理。自由对话默认关闭；如服务已配置 AI，你需要另行授权将本次消息发送给账户页列明的服务商。本站不把账户密码或完整健康档案发送给 AI，不保存对话正文。第三方可能按其政策处理所收到的消息，请在账户页查看服务商名称；你可以随时撤回后续授权。</p><h2>保存与删除</h2><p>在线数据保留至你主动删除账户。账户页支持导出及删除；删除后在线数据和会话立即移除。按部署方案，备份最多保留 7 天后到期删除，恢复旧备份时需重新执行删除记录。恢复码只显示一次，丢失密码和恢复码时暂无法恢复账户。</p><h2>Cookie 和外部资源</h2><p>使用 HttpOnly 登录 Cookie，不用于广告追踪。字体可能从 Google Fonts 加载，字体服务会收到常规网络请求信息。公开品牌页面中的人物图是 AI 生成情境图，并非实际教练或客户。</p><h2>服务状态</h2><p>本软件是待运营者部署的内测版本。运营主体、联系渠道、实际服务器地区和 AI 服务商须在公开运营前补充。账户与健康数据功能需经过实际部署验证后开放。</p></article></body></html>
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f6ef">
+<meta name="referrer" content="same-origin">
+<title data-en="Privacy Notice · Guest data, account sync and AI consent | FORMA">隐私说明 · 游客记录、账户同步与 AI 授权 | FORMA 她形</title>
+<meta name="description" content="了解 FORMA 如何保存训练和饮食记录，何时向 DeepSeek 发送消息，如何控制使用统计，以及如何导出和管理你的数据。" data-en="Learn where FORMA stores your workouts and meals, when it sends a message to DeepSeek, and how to manage analytics, exports and your information.">
+<link rel="canonical" href="https://formacoach.top/privacy.html">
+<link rel="alternate" hreflang="zh-CN" href="https://formacoach.top/privacy.html">
+<link rel="alternate" hreflang="en" href="https://formacoach.top/privacy.html?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://formacoach.top/privacy.html">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="FORMA 她形">
+<meta property="og:url" content="https://formacoach.top/privacy.html">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="隐私说明 · 游客记录、账户同步与 AI 授权 | FORMA 她形" data-en="Privacy Notice · Guest data, account sync and AI consent | FORMA">
+<meta property="og:description" content="了解 FORMA 如何保存训练和饮食记录，何时向 DeepSeek 发送消息，如何控制使用统计，以及如何导出和管理你的数据。" data-en="Learn where FORMA stores your workouts and meals, when it sends a message to DeepSeek, and how to manage analytics, exports and your information.">
+<meta property="og:image" content="https://formacoach.top/assets/strength-editorial.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="info.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"隐私说明 · 游客记录、账户同步与 AI 授权 | FORMA 她形","description":"了解 FORMA 如何保存训练和饮食记录，何时向 DeepSeek 发送消息，如何控制使用统计，以及如何导出和管理你的数据。","url":"https://formacoach.top/privacy.html","inLanguage":"zh-CN","dateModified":"2026-12-16","isPartOf":{"@type":"WebSite","name":"FORMA 她形","url":"https://formacoach.top/"}}</script>
+<script src="info.js"></script>
+<noscript><style>html:not([lang="en"]) #en-content.en{display:block!important}.switch{display:none!important}</style></noscript>
+</head><body>
+<a class="skip zh" href="#content">跳至正文</a><a class="skip en" lang="en" href="#content">Skip to content</a>
+<header class="top shell"><a class="logo zh" href="/?lang=zh" aria-label="FORMA 她形">forma<i></i><small>她形</small></a><a class="logo en" href="/?lang=en" aria-label="FORMA 她形">forma<i></i><small>STUDIO</small></a><nav class="nav zh" lang="zh-CN" aria-label="站点导航"><a href="guide.html" >使用指南</a><a href="privacy.html?lang=en" class="switch" lang="en" aria-label="Switch to English">EN</a></nav><nav class="nav en" lang="en" aria-label="Site navigation"><a href="guide.html?lang=en" >Guide</a><a href="privacy.html" class="switch" lang="zh-CN" aria-label="切换到中文">中文</a></nav></header>
+<noscript><p class="shell"><a href="#en-content" lang="en">Read in English ↓</a></p></noscript>
+<main class="shell" id="content">
+<div class="zh" lang="zh-CN" id="zh-content">
+<div class="intro"><div>
+<div class="eyebrow">FORMA &nbsp; / &nbsp; 数据与选择</div><h1>隐私说明</h1>
+<p class="lead">可以不登录就开始。登录后可同步记录。AI 对话和使用统计分别由你选择，默认关闭。</p>
+
+<div class="byline">privacy-v4 &nbsp; · &nbsp; 2026 年 12 月 18 日更新</div></div>
+<span aria-hidden="true" class="object" style="--slot:0"></span></div>
+<div class="body-grid">
+<nav class="toc" aria-label="本页目录">
+<a href="#guest"><span aria-hidden="true">01</span>游客与设备</a>
+<a href="#account"><span aria-hidden="true">02</span>账户与同步</a>
+<a href="#providers"><span aria-hidden="true">03</span>外部登录</a>
+<a href="#ai"><span aria-hidden="true">04</span>AI 对话</a>
+<a href="#analytics"><span aria-hidden="true">05</span>可选统计</a>
+<a href="#control"><span aria-hidden="true">06</span>保留与管理</a>
+</nav>
+<article>
+<section id="guest"><h2>没有登录，记录存在哪里？</h2>
+<p>游客模式把计划和最多 35 条按日保存的记录留在当前浏览器的本地存储里。浏览器还会记住语言和统计偏好。其他使用同一浏览器资料的人也可能看到这些记录。隐私浏览、存储限制或清理网站数据都可能让记录丢失。</p>
+<p>游客记录不会因为你登录而自动合并。符合条件的新账户可由你确认导入当天记录，原本地副本仍会保留。需要移除副本时，在游客模式下打开账户，先按需导出，再清空本机游客记录。清理浏览器不会移除已同步的云端记录。</p>
+<p>创建分享邀请时，链接只含建议时长和可选的语言参数。若你复制或发送，剪贴板、所选应用和接收人会得到你分享的内容。</p>
+</section>
+<section id="account"><h2>登录后，哪些信息会同步？</h2>
+<p>本站供年满 18 岁的用户使用。创建账户时保存用户名、注册日期、同意的说明版本及 AI 授权状态。密码账户保存加盐后的密码哈希和恢复码哈希。请自行保管恢复码。</p>
+<p>你保存的目标、训练基础、时间、器械、频次、重点部位、所选动作、精力、训练步骤和感受、有氧项目与时长、选填的运动距离、饮食偏好、餐食、饮水、休息及选填的睡眠和腰围，用于制定计划、显示进展和跨设备同步。身体与行动记录在服务端数据库中使用 AES-256-GCM 加密。服务端需要解密才能提供功能，维护权限持有者可能访问这些内容。</p>
+<p>动作库和食谱库的关键词搜索在浏览器内进行。搜索词不会随训练记录同步。</p>
+<p>登录会话使用有效期 7 天的必要 Cookie。退出会使当前会话失效。服务器还会记录账户变更的类型、时间和版本，统计每日 AI 请求额度，并为防滥用临时处理网络地址。查看注册总量时使用账户汇总，与可选行为统计分开。</p>
+</section>
+<section id="providers"><h2>使用 Google 或 GitHub 会共享什么？</h2>
+<p>选择第三方登录或绑定时，浏览器会跳转至对应平台。Google 请求 OpenID 和基本资料，GitHub 使用公开身份，不申请代码仓库权限。系统读取平台返回的资料，仅将平台名称、用户标识和本站账户的对应关系存入绑定表。不会把授权访问令牌长期保存在数据库，也不会根据相同邮箱自动合并账户。</p>
+<p>登录过程中使用有效期 10 分钟的临时 Cookie 验证浏览器。第三方按照自身政策处理你与其交互时提供的信息。</p>
+<p class="path"><a href="https://policies.google.com/privacy?hl=zh-CN" rel="noreferrer">Google 隐私政策</a><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">GitHub 隐私声明（英文）</a></p>
+</section>
+<section id="ai"><h2>什么时候会发给 DeepSeek？</h2>
+<p>普通训练计划、动作替换和餐食搭配按规则生成。登录后在教练里输入的问题先交给本站服务器处理。能用规则回答的时间、精力、器械、餐食问题和部分安全提示，可直接返回结果。</p>
+<p>如果服务可用且你另行授权，其他问题会发给 DeepSeek。请求包含本次消息和指定回复语言、安全边界的系统指令。本站不会自动附加账户、训练档案或此前的对话。你在消息中自行填写的个人信息也会随消息发送。</p>
+<p>聊天内容在当前页面内存中用于显示，本站不把对话正文写入应用数据库。服务商可能在中国处理并保留收到的内容，适用其条款。你可在「教练」或「我的账户」关闭后续 AI 对话，已经发出的消息无法撤回。</p>
+<aside>请勿发送身份证件、密码、详细病历或其他敏感信息。AI 可能出错。本站提供一般运动与饮食信息，不提供医疗监护、诊断或急救服务。</aside>
+<p class="path"><a href="https://cdn.deepseek.com/policies/zh-CN/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek 隐私政策</a></p>
+</section>
+<section id="analytics"><h2>使用统计如何开启或关闭？</h2>
+<p>在产品页底部的「统计偏好」选择允许后，浏览器会生成随机标识，向本站发送标识、同意信号和固定的事件类别。浏览器发出禁止跟踪（DNT）或全球隐私控制（GPC）信号时，不启用这套统计。拒绝不影响训练、记录或同步。</p>
+<p>事件仅涉及进入网站、生成计划、开始或完成跟练、生成分享邀请、注册、订阅兴趣和三种预设反馈。统计请求不携带登录 Cookie、账户名、健康数值、完整网址或聊天正文。服务器按北京时间保存日期、标识哈希、事件类别和顺序，用于统计使用流程和回访。标识可关联同一浏览器的多次使用，不能代表唯一自然人。</p>
+<p>新统计事件按最近 90 个自然日滚动清理。旧版已有的页面和点击计数另行存放，不适用这一清理周期。关闭统计会清除本机统计标识并停止后续上报，已经提交的事件仍按原规则保留。反馈与订阅兴趣记录需要开启统计，表达意向不会产生费用。</p>
+</section>
+<section id="control"><h2>数据保留多久？如何管理？</h2>
+<p>线上服务使用阿里云美国弗吉尼亚地区的服务器。若你在其他地区，访问或同步可能涉及跨境数据处理。第三方登录、AI 和你主动访问的外部网站各有自己的处理规则。</p>
+<p>云端账户资料、每日记录、操作历史和用量数据没有自动到期日，通常保留至经核实的移除请求处理完成。应用默认调取最近 35 条日记录，较早记录仍可能保存在云端。部署配置为每天备份，在下次成功备份时清理超过 7 天的备份。备份中的副本可能晚于在线数据清除。</p>
+<p>在「我的账户」可导出账户记录和操作历史。若同步中断，先单独导出未同步的更改。导出的文件可能包含健康信息，请妥善保管。</p>
+<p>处理账户资料查询、更正或移除请求前，需要核实身份。请勿提供密码、恢复码或完整健康档案。</p>
+<p class="path"><a href="/?lang=zh">返回 FORMA</a><a href="guide.html">查看使用指南</a></p>
+</section>
+</article></div></div>
+<div class="en" lang="en" id="en-content">
+<div class="intro"><div>
+<div class="eyebrow">FORMA &nbsp; / &nbsp; YOUR DATA</div><h1>Privacy Notice</h1>
+<p class="lead">Start without an account. Sign in to sync your records. AI chat and analytics are separate choices, both off by default.</p>
+
+<div class="byline">privacy-v4 &nbsp; · &nbsp; Updated 18 December 2026</div></div>
+<span aria-hidden="true" class="object" style="--slot:0"></span></div>
+<div class="body-grid">
+<nav class="toc" aria-label="On this page">
+<a href="#en-guest"><span aria-hidden="true">01</span>Guest data</a>
+<a href="#en-account"><span aria-hidden="true">02</span>Account and sync</a>
+<a href="#en-providers"><span aria-hidden="true">03</span>Social sign-in</a>
+<a href="#en-ai"><span aria-hidden="true">04</span>AI chat</a>
+<a href="#en-analytics"><span aria-hidden="true">05</span>Analytics</a>
+<a href="#en-control"><span aria-hidden="true">06</span>Retention and controls</a>
+</nav>
+<article>
+<section id="en-guest"><h2>Where do my guest records go?</h2>
+<p>Guest mode keeps your plan and up to 35 daily entries in this browser’s local storage. The browser also remembers your language and analytics preferences. Other people using this browser profile may see your records. Private browsing, storage limits or clearing site data may cause you to lose them.</p>
+<p>Signing in does not automatically merge records. An eligible new account can import today’s guest data if you confirm. The local copy remains. To remove that copy, open the account panel as a guest, export anything you need and clear guest data. Clearing your browser will not remove records already synced to the cloud.</p>
+<p>An invitation link contains the suggested session length and an optional language setting. If you copy or send the invite, the clipboard, chosen app and recipient may receive what you share.</p>
+</section>
+<section id="en-account"><h2>What happens when I sign in?</h2>
+<p>FORMA is for adults aged 18 or over. We store your username, account creation date, the notice version accepted at registration and your AI consent setting. For password accounts we keep a salted password hash and a recovery code hash. Keep your recovery code secure.</p>
+<p>We use your saved goal, experience, time, equipment, schedule, strength focus, selected exercises, energy, workout steps and effort, cardio activities, durations, optional distances, food preferences, meals, water, rest and optional sleep and waist entries to plan sessions, display progress and sync devices. Activity and body records are encrypted in the server database with AES-256-GCM. The service decrypts them to work, so people with maintenance access may be able to read them.</p>
+<p>Exercise and recipe searches run in the browser. Search terms do not sync with your logs.</p>
+<p>An essential cookie keeps your session valid for seven days. Signing out ends that session. The server records the type, time and version of account changes, tracks daily AI usage and temporarily processes network addresses to limit abuse. Account totals are counted separately from optional usage analytics.</p>
+</section>
+<section id="en-providers"><h2>What do Google and GitHub share?</h2>
+<p>If you choose to sign in or link an account, your browser visits that provider. Google sign-in requests OpenID and basic profile access. GitHub uses your public identity without requesting repository access. We read the profile response and keep the provider name and identifier linked to your FORMA account. We do not store access tokens in the database or automatically merge accounts by email.</p>
+<p>A temporary cookie valid for ten minutes checks that the same browser completes the sign-in. The provider processes your interactions under its own policy.</p>
+<p class="path"><a href="https://policies.google.com/privacy" rel="noreferrer">Google Privacy Policy</a><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noreferrer">GitHub Privacy Statement</a></p>
+</section>
+<section id="en-ai"><h2>When does a question go to DeepSeek?</h2>
+<p>Plans, movement swaps and meal ideas use preset rules. When you type a question in Coach while signed in, it goes to the FORMA server first. Rules can handle common questions about time, energy, equipment and food, along with certain safety responses.</p>
+<p>When the service is available and you have separately opted in, other questions go to DeepSeek. Each request includes your current message and system instructions covering language and safety. FORMA does not automatically attach account details, training records or previous messages. Anything personal you type into the message goes with it.</p>
+<p>Chat text is held in memory for display on the current page. FORMA does not write the conversation to its application database. The provider may process and retain what it receives in China under its own terms. Turn off AI chat in “Coach” or “My account” to stop future transfers. This cannot recall a message already sent.</p>
+<aside>Keep identity documents, passwords, detailed medical records and sensitive information out of chat. AI can be wrong. FORMA offers general information about movement and meals. It does not provide medical monitoring, diagnosis or emergency care.</aside>
+<p class="path"><a href="https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html" rel="noreferrer">DeepSeek Privacy Policy</a></p>
+</section>
+<section id="en-analytics"><h2>How do I control analytics?</h2>
+<p>If you opt in under “Analytics” at the bottom of the app, your browser creates a random ID and sends it to FORMA with a consent flag and a predefined event type. We respect Do Not Track (DNT) and Global Privacy Control (GPC) signals. Declining leaves workouts, logging and sync available.</p>
+<p>Events cover visits, plan creation, starting and finishing workouts, creating invitations, sign-up, subscription interest and three preset feedback choices. Analytics requests omit session cookies, usernames, health measurements, full URLs and chat text. The server stores the day in Beijing time, a hash of the ID, the event type and sequence to measure usage and return visits. The ID can link visits from one browser. It does not identify a unique person.</p>
+<p>New events use a rolling 90-day retention window. Older page and click counts are stored separately outside this window. Turning analytics off removes the local ID and stops further reporting. Previously submitted events follow their original retention rules. Recording feedback or subscription interest requires analytics. Expressing interest is free.</p>
+</section>
+<section id="en-control"><h2>How long is data kept? What can I do?</h2>
+<p>The hosted service uses Alibaba Cloud servers in Virginia, USA. If you are elsewhere, using the service or syncing records may involve processing across borders. Sign-in providers, AI services and sites you choose to visit apply their own policies.</p>
+<p>Cloud account information, daily entries, account activity and usage quotas have no automatic expiry. They generally remain until a verified removal request is processed. The app loads up to 35 recent daily entries by default. Older entries may still exist on the server. Daily backups are configured to remove copies older than seven days at the next successful backup. Copies may remain in backups after removal from the live system.</p>
+<p>Use “My account” to export account records and activity history. If sync is interrupted, export pending edits first. Keep downloaded files secure because they may contain health information.</p>
+<p>Requests to access, correct or remove account data require identity verification. Do not share passwords, recovery codes or your full health history.</p>
+<p class="path"><a href="/?lang=en">Back to FORMA</a><a href="guide.html?lang=en">Read the guide</a></p>
+</section>
+</article></div></div>
+</main>
+<footer><div class="shell"><a class="logo zh" href="/?lang=zh" aria-label="FORMA 她形">forma<i></i><small>她形</small></a><a class="logo en" href="/?lang=en" aria-label="FORMA 她形">forma<i></i><small>STUDIO</small></a><div class="links">
+<a class="zh" href="guide.html">使用指南</a>
+<a class="en" lang="en" href="guide.html?lang=en">Guide</a>
+</div></div></footer>
+</body></html>

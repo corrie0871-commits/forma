@@ -1,0 +1,107 @@
+/* Interactive movement studio, shared with timed sessions and weekly previews. */
+forma-motion{display:block;min-width:0;width:100%;text-align:left;line-height:1.42;letter-spacing:normal;container-type:inline-size}
+forma-motion:not(:defined){min-height:295px;background:var(--paper);border-radius:20px}
+.motion-surface{position:relative;isolation:isolate;border-radius:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#414950 0%,#252b30 55%,#171d21 91%);color:#fff;padding:0 14px 11px}
+.motion-tag,.motion-help{display:flex;align-items:center;position:absolute;z-index:1;top:13px;gap:7px;color:#ebeee9;font-size:12px;pointer-events:none;letter-spacing:.015em}
+.motion-tag{left:17px;font-weight:650}.motion-tag b{font-weight:480}.motion-tag i,.muscle-row i{display:block;background:var(--lime);width:7px;height:7px;border-radius:100%}
+.motion-help{right:17px;color:#c6cecf;font-size:11px}
+.motion-stage{position:relative;margin:0 -14px;height:clamp(272px,40svh,385px);padding-top:30px}
+.motion-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;outline-offset:-4px}
+.motion-stage canvas:active{cursor:grabbing}
+.motion-load{position:absolute;top:50%;left:15%;width:70%;color:#fff;text-align:center;font-size:14px}
+.motion-zoom{position:absolute;bottom:6px;right:10px;display:grid;background:#12151891;border-radius:99px}
+.motion-zoom button{width:39px;min-height:41px;font-size:21px;font-weight:400}
+.motion-transport{display:flex;align-items:center;gap:8px;padding:6px 0}
+.motion-transport button{min-height:42px;min-width:39px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;border-radius:99px}
+.motion-transport [data-player=play]{background:var(--lime);color:#171a14;min-width:42px}
+.motion-transport input{flex:1;width:0;min-width:16px;background:none;appearance:none;height:40px;margin:0 5px;cursor:pointer;accent-color:var(--lime);touch-action:pan-y}
+.motion-transport input::-webkit-slider-runnable-track{background:linear-gradient(to right,var(--lime) var(--fill,0%),#747d81 var(--fill,0%));border-radius:10px;height:4px}
+.motion-transport input::-webkit-slider-thumb{appearance:none;background:#fff;width:13px;height:13px;border-radius:100%;margin-top:-4.5px}
+.motion-transport input::-moz-range-track{background:#747d81;height:4px;border-radius:10px}
+.motion-transport input::-moz-range-progress{background:var(--lime);height:4px;border-radius:10px}
+.motion-transport input:disabled{opacity:.42}
+.motion-views,.phase-buttons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#ffffff0c;border-radius:14px;padding:3px}
+.motion-views button,.phase-buttons button{font-size:13px;font-weight:500;border-radius:11px;min-height:38px;color:#dadee1}
+.motion-views button[aria-pressed=true]{color:white;background:#ffffff24}
+.motion-areas{display:grid;gap:5px;margin-top:13px}
+.muscle-row,.muscle-row>span,.muscle-row>div{display:flex;align-items:center;gap:6px}
+.muscle-row{--key:#e22f45;align-items:flex-start;gap:10px}
+.assist-muscle{--key:#e27c26}
+.muscle-row i{background:var(--key);width:9px;height:9px;flex-shrink:0}
+.muscle-row>span{font-size:13px;flex-shrink:0;font-weight:550;min-height:38px}
+.muscle-row>div{flex-wrap:wrap}
+.muscle-row button{padding:6px 12px;font-size:13px;min-height:38px;border:1px solid #dde1db;border-radius:99px;background:white;color:#2a302b;overflow-wrap:anywhere}
+.muscle-row button[aria-pressed=true]{border-color:var(--key);background:color-mix(in srgb,var(--key) 10%,white)}
+.motion-foot{font-size:12px;color:#656961;margin:8px 0 12px}
+.phase-buttons{grid-template-columns:repeat(3,minmax(0,1fr));background:#eef1e9}
+.phase-buttons button{color:var(--ink);min-height:40px}
+.phase-buttons button[aria-pressed=true]{background:#252a21;color:white}
+.phase-line{font-size:14px;padding:12px 2px 2px;line-height:1.6;min-height:64px}
+.move forma-motion,.pv-move forma-motion{margin:16px 0}
+.demo-badge{display:inline-block;background:#ecf6d2;border-radius:7px;color:#47542e;white-space:nowrap;font:650 11px/1.7 -apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:1px 6px;vertical-align:2px}
+dialog.motion-card{width:min(1010px,calc(100% - 40px));max-height:94svh}
+.demo-layout{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(24px,3vw,50px);align-items:start}
+.demo-layout>div{min-width:0}
+dialog.motion-card .back-link{min-height:32px}
+.slab>.program-link{margin-top:16px}
+.train-head{flex-wrap:wrap}.train-actions{flex-wrap:wrap}
+dialog.session{width:min(580px,calc(100% - 20px));max-height:94svh;padding:21px 24px max(10px,env(safe-area-inset-bottom))}
+.session .dialog-top{margin-bottom:3px}
+.session .guided{display:flex;flex-direction:column}
+.session .guided .eyebrow{margin:0 0 10px;text-align:left;justify-content:start}
+.session .guided .dial{width:auto;height:auto;padding:0;background:none;margin:0 auto 0 0}
+.session .guided .dial strong{font-size:29px;font-variant-numeric:tabular-nums}
+.session .controls{order:1;position:sticky;bottom:-10px;background:#fff;padding:10px 0 13px;gap:9px;flex-wrap:nowrap;margin:0;border-top:1px solid var(--rule)}
+.session .controls button{min-height:46px;padding:0 19px;gap:9px}
+.session .guided>p,.session .guided>.tip-panel,.session .guided>.text{order:2}
+.session .guided>p:not(.hint){font-size:14px;text-align:left;line-height:1.75}
+.session .motion-stage{height:clamp(215px,32svh,310px)}
+.session .motion-foot{margin-bottom:8px}
+.plate-energy{font-size:18px;font-weight:580;letter-spacing:-.02em;margin-bottom:12px}
+.plate-energy small{font-size:13px;letter-spacing:0;font-weight:400}
+.energy-head{margin:18px 0 14px;border-radius:17px;background:#eff4e3;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:15px 17px;font-size:14px}
+.energy-head strong{font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.portion-list li{align-items:center}.portion-list li small{display:block;color:var(--muted);font-size:13px;margin-top:4px}
+.portion-list b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.energy-source{font-size:13px;margin:0 0 20px;line-height:1.6;color:var(--muted)}
+.energy-source summary{font-size:14px;padding:8px 0;font-weight:550;color:#46572c}
+.energy-source ul{list-style:none;padding:0}.energy-source li{margin-bottom:10px;overflow-wrap:anywhere}
+.energy-source a{text-decoration:underline}
+@container (max-width:340px){
+ .motion-views button,.phase-buttons button{font-size:12px}
+ .motion-transport{gap:3px}.motion-transport button{min-width:36px}
+ .motion-zoom{right:7px;bottom:0}.motion-zoom button{width:34px;min-height:38px}
+ .muscle-row{gap:6px}.muscle-row button{font-size:12px;padding:5px 9px}
+ .motion-tag,.motion-help{gap:4px;font-size:11px}
+}
+@media(max-width:840px){
+ dialog.motion-card{max-width:560px;width:calc(100% - 20px);padding:20px 16px max(24px,env(safe-area-inset-bottom))}
+ .demo-layout{grid-template-columns:minmax(0,1fr);gap:20px}
+ .motion-stage{height:clamp(235px,36svh,335px)}
+ .motion-card .dialog-top{z-index:3}
+ dialog.session{padding:14px 14px 10px}.session .controls button{padding:0 13px;gap:7px;font-size:14px}
+ .session .guided .dial strong{font-size:24px}
+ .session .motion-stage{height:clamp(186px,31svh,305px)}
+}
+@media(max-width:440px){
+ .workspace .train-actions{gap:6px}.workspace .train-actions .outline,.workspace .train-actions .library-link{padding:0 10px;min-height:43px;font-size:13px;gap:5px}
+ .workspace .train-actions .program-link{background:#eef5dd}
+ .session .controls .primary svg{display:none}
+}
+@media(max-width:355px){
+ .session .controls button{padding:0 10px;font-size:13px}.session .controls{gap:6px}
+ .workspace .train-actions .outline,.workspace .train-actions .library-link{padding:0 8px;font-size:12px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ .session .guided{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(190px,1fr);align-items:start;gap:0 18px}
+ .session .guided forma-motion{grid-area:1/1/7/2}.session .guided>*:not(forma-motion){grid-column:2}
+ dialog.session{width:calc(100% - 24px);max-width:830px}
+ .session .controls{position:static;flex-wrap:wrap;justify-content:start}
+ .motion-stage{height:210px}
+}
+
+.motion-mirror{position:absolute;bottom:6px;left:10px;font-size:12px;min-height:42px;border-radius:24px;color:white;background:#0d1216ad;padding:0 12px}
+.motion-mirror[aria-pressed=true]{background:var(--lime);color:#20251c}
+.motion-transport input[type=range]{border:0;border-radius:0;padding:0;box-shadow:none}
+.motion-transport input[type=range]:focus-visible{outline:2px solid var(--lime);outline-offset:1px}
+@media(min-width:841px){dialog.motion-card .motion-stage{height:clamp(250px,36svh,370px)}}

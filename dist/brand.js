@@ -1,6 +1,90 @@
-const baseRender=render;
-const icon=(name)=>{const paths={home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',workout:'M3 9v6m3-9v12m12-12v12m3-9v6M6 12h12',food:'M5 3v7m3-7v7M3 3v5q0 3 5 3v10M18 3v18m0-18q-5 6 0 10',health:'M2 12h5l3-8 4 16 3-8h5',coach:'M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z',plan:'M5 3h14v18H5zM8 8h8M8 12h8M8 16h5'};return `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.coach}"/></svg>`};
-function scrollBrand(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
-function enterGoal(goal){state.goal=goal;save();location.hash='home';toast('已进入示例计划，可继续编辑目标')}
-function landing(){return `<div class="announcement">为女性设计的 AI 塑形体验 <span>探索 FORMA 的训练方式 &nbsp; ↗</span></div><div class="brandnav"><a class="wordmark" href="#discover">forma<span>她形</span></a><div class="brandlinks"><button onclick="scrollBrand('method')">我们的方式</button><button onclick="scrollBrand('programs')">探索训练</button><button onclick="scrollBrand('intelligence')">AI 教练</button><a href="#plan">产品方案</a></div><a href="#home" class="navcta">进入我的空间 <span>↗</span></a></div><section class="editorial-hero"><img src="assets/strength-editorial.png" alt="女性在训练空间中手持哑铃，原创 AI 生成品牌情境图"><div class="hero-shade"></div><div class="hero-copy"><div class="overline"><i></i> BUILT AROUND YOU</div><h1>练出力量。<br>活出<span>自己的形状。</span></h1><p>训练、饮食、恢复，一起为你调整。<br>让每一天的行动，都更接近你想要的自己。</p><div class="hero-actions"><a class="acid-button" href="#home">探索我的计划 <span>↗</span></a><button class="text-button" onclick="scrollBrand('method')">了解如何开始 <span>↓</span></button></div><div class="hero-caption">女性塑形 AI 教练 <span>按你的目标 · 适应你的日常</span></div></div><div class="image-credit">FORMA STUDIO / AI-GENERATED VISUAL</div><div class="hero-float"><span class="small-label">YOUR NEXT MOVE</span><div><b>全身力量基础</b><a href="#workout" aria-label="查看全身力量基础训练">↗</a></div><p>25 MIN <i>•</i> BEGINNER <i>•</i> AT HOME</p></div></section><div class="value-strip"><span>ONE PLAN. ALL OF YOU.</span><b>力量训练</b><em>＋</em><b>均衡饮食</b><em>＋</em><b>恢复与状态</b><em>＋</em><b>持续调整</b></div><section class="brand-section method" id="method"><div class="section-heading"><div><span class="overline">01 / THE FORMA METHOD</span><h2>不只是一份计划。<br>是适合你的每一天。</h2></div><p>好计划，要能在真实生活里发生。<br>从你的目标开始，把复杂的选择<br>变成今天可以完成的一步。</p></div><div class="method-grid"><article><span class="step-number">01</span><h3>了解你的起点</h3><p>目标、经验、时间与偏好。<br>让计划先认识你，再开始训练。</p><a href="#home" onclick="setTimeout(onboard,80)">设定我的目标 ↗</a></article><article><span class="step-number">02</span><h3>知道下一步做什么</h3><p>把训练、饮食和恢复放进同一份计划，<br>每天清楚，看见行动。</p><a href="#home">查看今日安排 ↗</a></article><article><span class="step-number">03</span><h3>生活变化，计划跟上</h3><p>忙碌时缩短，疲惫时调整。<br>根据你的反馈，找到合适的节奏。</p><a href="#coach">体验 AI 调整 ↗</a></article></div></section><section class="program-section" id="programs"><div class="section-heading"><div><span class="overline">02 / FIND YOUR FOCUS</span><h2>从你在意的改变开始。</h2></div><a class="outline-button" href="#workout">查看训练计划 ↗</a></div><div class="program-grid"><button class="program-card strength" onclick="enterGoal('提升力量与线条')"><div class="program-image"><img src="assets/strength-editorial.png" alt="力量训练情境"><span class="program-tag">STRENGTH / 01</span><span class="circle-arrow">↗</span></div><div class="program-copy"><h3>力量与线条</h3><p>从基础动作开始，建立全身力量。</p><span>基础力量 · 循序进阶</span></div></button><button class="program-card rhythm" onclick="enterGoal('建立规律运动习惯')"><div class="program-image graphic-timer"><span class="program-tag">CONSISTENCY / 02</span><div class="timer-orbit"><span>15<small>MINUTES FOR YOU</small></span></div><span class="circle-arrow">↗</span></div><div class="program-copy"><h3>找到运动节奏</h3><p>从一小段属于自己的时间开始。</p><span>短时训练 · 日常坚持</span></div></button><button class="program-card recovery" onclick="enterGoal('改善体能与精神状态')"><div class="program-image graphic-wave"><span class="program-tag">WELLBEING / 03</span><svg viewBox="0 0 400 220" aria-hidden="true"><path d="M-30 150Q70 -40 180 120T430 70M-30 175Q70 -15 180 145T430 95M-30 200Q70 10 180 170T430 120M-30 225Q70 35 180 195T430 145" stroke="currentColor" stroke-width="2" fill="none"/></svg><span class="circle-arrow">↗</span></div><div class="program-copy"><h3>更好的身体状态</h3><p>把活动与恢复，放在同样重要的位置。</p><span>轻松活动 · 状态反馈</span></div></button></div><p class="subtle-note">以上为 Demo 目标入口。正式个性化方案需完成健康筛查与评估。</p></section><section class="intelligence-section" id="intelligence"><div class="intelligence-copy"><span class="overline">03 / ADAPTIVE BY DESIGN</span><h2>有计划。<br>也有<span>变通的空间。</span></h2><p>今天加班了，昨晚没睡好，或者只是想慢一点。<br>把真实情况告诉教练，让计划配合你的生活。</p><div class="intelligence-points"><div><span>01</span><p>记住目标与偏好</p></div><div><span>02</span><p>解释每一次调整</p></div><div><span>03</span><p>由你确认，再更新计划</p></div></div><a class="acid-button" href="#coach">体验 AI 教练 <span>↗</span></a></div><div class="conversation-demo"><div class="conversation-top"><span class="ai-symbol">✳</span><div><b>FORMA COACH</b><small>计划调整演示</small></div><span class="green-dot"></span></div><div class="chat-user">今天加班，只剩 15 分钟了。</div><div class="chat-answer">那我们就把这 15 分钟用好。<br>保留热身与基础动作，减少组数，<br>今天也可以完成一次有质量的训练。</div><div class="change-preview"><span>建议调整</span><h4>全身力量 · 精简版</h4><div><s>25 分钟</s><span>→</span><b>15 分钟</b></div><p>保留热身 / 基础动作 / 舒缓整理</p><button onclick="location.hash='home';setTimeout(()=>adapt('time'),80)">查看并确认调整 ↗</button></div><p class="demo-footnote">功能原型 · 预设对话，未连接真实 AI</p></div></section><section class="brand-section progress-story"><div><span class="overline">04 / PROGRESS, YOUR WAY</span><h2>进步，有很多种形状。</h2><p>一次更从容的动作，一周更规律的生活。<br>除了围度，也记录你的力量、精力与坚持。</p><a class="outline-button" href="#health">探索身体趋势 ↗</a></div><div class="progress-preview"><div class="preview-title">本周的你 <span>示例数据</span></div><div class="progress-metrics"><div><b>3<small>次</small></b><span>计划训练</span></div><div><b>7.2<small>h</small></b><span>平均睡眠</span></div><div><b>↑<small>力量</small></b><span>主观训练感受</span></div></div><div class="bar-chart">${[35,55,42,67,53,78,87].map((h,i)=>`<div><i style="height:${h}px"></i><span>${['一','二','三','四','五','六','日'][i]}</span></div>`).join('')}</div><span class="subtle-note">图形为产品展示，不代表真实使用效果。</span></div></section><section class="faq-section"><div><span class="overline">GOOD TO KNOW</span><h2>开始前，你可能想知道。</h2></div><div class="faq-list"><details><summary>没有健身经验，可以开始吗？<span>＋</span></summary><p>产品优先为成年初学者提供循序渐进的体验。正式计划需要先完成健康与运动限制筛查；本网站展示的是示例流程。</p></details><details><summary>一定要去健身房吗？<span>＋</span></summary><p>示例包含居家基础训练。正式版会根据场地、器械、经验和可用时间匹配训练，不要求所有用户拥有同样的设备。</p></details><details><summary>AI 会自动修改我的计划吗？<span>＋</span></summary><p>AI 先提出调整与理由，由你确认后生效。你可以在训练页恢复原计划。Demo 目前使用预设规则演示这一过程。</p></details><details><summary>现在可以体验哪些功能？<span>＋</span></summary><p>可以编辑目标、调整训练、记录完成与饮食、查看示例趋势并体验教练对话。记录保存在当前浏览器。尚未接入真实 AI、设备、账户或支付。</p></details></div></section><section class="closing"><span class="overline">YOUR BODY. YOUR PACE.</span><h2>你的下一步，<br>从这里开始。</h2><a class="acid-button" href="#home">进入我的塑形空间 <span>↗</span></a></section><div class="brand-footer"><a class="wordmark" href="#discover">forma<span>她形</span></a><p>为女性设计。为日常而生。</p><div><a href="#plan">完整产品方案</a><a href="#home">体验 Demo</a><button onclick="show('<h2>关于此体验</h2><p>本网站为交互原型，使用虚构示例档案与预设回复，未接入真实 AI 或健康设备。记录仅存于当前浏览器，可在身体趋势页清除。品牌摄影由 AI 生成，不代表真实教练或客户。</p><button onclick=closeModal()>关闭</button>')">体验与隐私说明</button></div><small>© 2026 FORMA CONCEPT. 品牌概念与产品原型 · 非医疗服务</small></div>`}
-render=function(){const isLanding=!location.hash||location.hash==='#discover';document.body.classList.toggle('is-landing',isLanding);if(isLanding){$('#brand-site').innerHTML=landing();window.scrollTo(0,0);return}$('#brand-site').innerHTML='';baseRender();document.querySelectorAll('#nav a').forEach(a=>{const key=a.hash.slice(1);a.querySelector('span').innerHTML=icon(key)});const logo=document.querySelector('aside .logo');logo.href='#discover';logo.innerHTML='forma<span class="logo-reg">她形</span>';document.querySelector('aside .eyebrow').textContent='PERSONAL TRAINING SPACE';document.querySelector('.sidebottom b').textContent='YOUR BODY. YOUR PACE.';const hero=document.querySelector('.hero');if(hero){hero.classList.add('dashboard-hero');hero.querySelector('.art')?.remove();hero.querySelector('h2').innerHTML='属于你的力量，<br>从今天开始。';}document.querySelectorAll('.food').forEach((el,i)=>{el.textContent='';el.innerHTML=`<div class="meal-graphic meal-${i}"><span>${['AM','NOON','PM'][i]}</span><b>${['BREAKFAST','LUNCH','DINNER'][i]}</b><small>EVERYDAY NOURISHMENT</small></div>`});window.scrollTo(0,0)};render();
+// Parametric twisted ribbon in 3D with a depth buffer. The back arc passes behind the athlete.
+export function installMotion(canvas) {
+ const still=matchMedia('(prefers-reduced-motion: reduce)');
+ if(!canvas||still.matches||navigator.connection?.saveData)return ()=>{};
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'});
+ if(!gl)return ()=>{};
+ const program=gl.createProgram(),shaders=[];
+ const compile=(type,src)=>{
+  const shader=gl.createShader(type);shaders.push(shader);
+  gl.shaderSource(shader,src);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader);
+ };
+ try{
+ compile(gl.VERTEX_SHADER,`
+ precision highp float; attribute vec2 uv; uniform mediump float t; uniform float aspect,small;uniform vec2 cursor;
+ varying mediump float along,across,front,shine; varying mediump vec2 plane;
+ vec3 path(float u,float v){
+  float a=u*11.65-3.60;
+  float r=.29+.043*cos(2.0*a+t*.49)+.03*sin(t*.35+a);
+  float z=sin(a)*r;
+  float twist=1.25*a+.36*t;
+  float w=(.011+.015*pow(.5+.5*cos(a*1.26-t*.36),2.))*v;
+  float x=cos(a)*(r+w*cos(twist));
+  float y=mix(.31,-.34,u)+x*.23+.036*sin(a*1.2+t*.65)+w*sin(twist);
+  return vec3(x+cursor.x*.03*z,y+cursor.y*.09*z,z+w*cos(twist));
+ }
+ void main(){
+  float u=uv.x;float v=uv.y;
+  vec3 p=path(u,v);
+  vec3 n=normalize(cross(path(u+.001,v)-p,path(u,v+.02)-p));
+  shine=abs(dot(n,normalize(vec3(-.22,.66,.8))));
+  front=p.z;along=u;across=v;
+  float scale=mix(min(1.,aspect*.71),clamp(aspect*1.27,.52,.76),small);
+  vec2 center=mix(vec2(.729,.464),vec2(.665,.674),small);
+  vec2 pos=p.xy*scale*(1.+p.z*.42)/vec2(aspect,1.);
+  plane=pos;gl_Position=vec4((center+pos)*2.-1.,-p.z,.999);
+ }`);
+ compile(gl.FRAGMENT_SHADER,`
+ precision mediump float;
+ varying mediump float along,across,front,shine;varying mediump vec2 plane;uniform float t;
+ void main(){
+  float mask=mix(1.,smoothstep(.046,.142,abs(plane.x)),1.-smoothstep(-.12,.0,front));
+  float v=across*.5+.5;
+  float line=pow(.5+.5*cos(v*58.),4.);
+  float gloss=pow(shine,7.);
+  float glint=pow(.5+.5*cos(along*32.-t*1.3+v*2.),8.);
+  float rim=smoothstep(.76,1.,abs(across));
+  vec3 col=mix(vec3(.49,.62,.29),vec3(.85,1.,.46),.41+shine*.48);
+  col=mix(col,vec3(.98,1.,.85),min(1.,rim*.8+gloss*.55+glint*.55));
+  float a=(.18+gloss*.36+line*.23+glint*.15+rim*.55)*smoothstep(0.,.11,along)*smoothstep(0.,.1,1.-along);
+  gl_FragColor=vec4(col,a*mask);
+ }`);
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ }catch(e){console.warn(e.message);return ()=>{}}
+ const vertices=[];
+ for(let i=0;i<=360;i++)vertices.push(i/360,-1,i/360,1);
+ gl.useProgram(program);
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+ gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(program,'uv');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ const u=Object.fromEntries(['t','cursor','aspect','small'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ gl.enable(gl.DEPTH_TEST);
+ const parent=canvas.parentElement;
+ let raf=0,visible=true,start=performance.now(),last=0,x=0,y=0,tx=0,ty=0;
+ function resize(){
+  const w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;
+  const ratio=Math.min(devicePixelRatio,1.5,1500/w);
+  canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);gl.viewport(0,0,canvas.width,canvas.height);
+  gl.uniform1f(u.aspect,w/h);gl.uniform1f(u.small,w<=700?1:0);
+ }
+ function tick(time){
+  if(document.hidden||!visible||still.matches)return;
+  raf=requestAnimationFrame(tick);if(time-last<32)return;
+  last=time;x+=(tx-x)*.085;y+=(ty-y)*.085;
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(u.t,(time-start)/1000);gl.uniform2f(u.cursor,x,y);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,vertices.length/2);
+ }
+ function resume(){cancelAnimationFrame(raf);canvas.hidden=still.matches;if(!still.matches)tick(performance.now())}
+ function move(e){const r=parent.getBoundingClientRect();tx=(e.clientX-r.left)/r.width*2-1;ty=1-(e.clientY-r.top)/r.height*2}
+ function ripple(e){
+  if(still.matches||e.target.closest('button,a,select'))return;
+  const r=parent.getBoundingClientRect(),ring=document.createElement('i');ring.className='ripple';ring.style.left=(e.clientX-r.left)+'px';ring.style.top=(e.clientY-r.top)+'px';parent.append(ring);ring.onanimationend=()=>ring.remove();
+ }
+ const observer=new IntersectionObserver(([e])=>{visible=e.isIntersecting;resume()});
+ observer.observe(canvas);const size=new ResizeObserver(resize);size.observe(canvas);resize();resume();
+ parent.addEventListener('pointermove',move,{passive:true});parent.addEventListener('pointerdown',ripple,{passive:true});
+ document.addEventListener('visibilitychange',resume);still.addEventListener('change',resume);
+ return ()=>{cancelAnimationFrame(raf);observer.disconnect();size.disconnect();document.removeEventListener('visibilitychange',resume);still.removeEventListener('change',resume);parent.removeEventListener('pointermove',move);parent.removeEventListener('pointerdown',ripple);gl.deleteBuffer(buffer);gl.deleteProgram(program);for(const s of shaders)gl.deleteShader(s);gl.getExtension('WEBGL_lose_context')?.loseContext()};
+}

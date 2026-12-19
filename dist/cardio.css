@@ -1,0 +1,86 @@
+/* Cardio scheduling, training history and accessible duration controls */
+.ca-card{scroll-margin-block:32px 105px}
+.ca-head,.ca-actions,.ca-summary,.ca-entry,.ca-day h3,.ca-legend,.pv-cardio>div,.pv-ca-fields{display:flex;align-items:center;gap:12px}
+.ca-head,.ca-day h3,.pv-cardio>div{justify-content:space-between}
+.ca-head{flex-wrap:wrap;gap:18px}
+.ca-summary{gap:16px}
+.ca-summary p,.ca-caption,.ca-empty,.ca-context{margin:5px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
+.ca-actions{flex-wrap:wrap;gap:9px}
+.ca-head h2{margin:0;font-size:clamp(21px,2vw,28px);letter-spacing:-.035em}
+.ca-symbol{display:grid;place-items:center;background:var(--lime);color:var(--ink);width:50px;aspect-ratio:1;border-radius:16px;flex:none}
+.ca-add,.ca-done,.ca-confirm,.ca-after,.pv-ca-fields button{background:#20271f;color:white;border-radius:50px;font-size:15px;font-weight:600;padding:12px 20px;min-height:46px}
+.ca-add:hover,.ca-done:hover,.ca-after:hover,.pv-ca-fields button:hover{background:#36452f}
+.ca-actions .outline{min-height:46px}
+.ca-after{width:100%;margin-top:12px;min-height:52px}
+.ca-flag{display:block;font-weight:600;color:#326b40}
+.ca-upcoming,.ca-day,.ca-entry{border-top:1px solid var(--rule);margin-top:18px;padding-top:18px}
+.ca-upcoming summary{cursor:pointer;font-size:15px;padding:6px 0;font-weight:500}
+.ca-day h3,.ca-upcoming h3{margin:4px 0 8px;font-size:17px;letter-spacing:-.02em}
+.ca-day h3 span{font-size:15px}
+.ca-upcoming h3{margin-top:18px}
+.ca-day .ca-entry,.ca-upcoming .ca-entry{border:0;margin:0;padding:9px 0}
+.ca-entry>div{flex:1;min-width:0}
+.ca-entry b,.ca-entry small{display:block}
+.ca-entry b{font-size:16px;font-weight:600;line-height:1.35}
+.ca-entry small{color:var(--muted);font-size:14px;margin-top:4px;font-variant-numeric:tabular-nums}
+.ca-entry .lift-thumb,.ca-entry .ca-symbol{width:52px;border-radius:14px}
+.ca-entry .ca-main{background:#edf3e1}
+.ca-edit,.ca-done,.pv-cardio>div button{padding:8px;min-height:44px;font-size:14px;font-weight:600}
+.ca-edit,.pv-cardio>div button{color:#475441;text-decoration:underline;text-underline-offset:3px}
+.ca-done{padding:9px 15px}
+.ca-legend{margin:26px 0 0;font-size:14px;flex-wrap:wrap;gap:8px 18px}
+.ca-legend span:before{content:"";display:inline-block;width:10px;height:10px;background:#a5ce53;border-radius:3px;margin-right:7px}
+.ca-legend span+span:before,.ca-bars i span{background:#247364}
+.bars.ca-bars{margin-top:14px}
+.ca-bars i{overflow:hidden}
+.ca-bars i span{display:block}
+.ca-context{margin:-12px 0 18px}
+.ca-dialog select,.pv-ca-fields select{width:100%;min-width:0;appearance:none;font:inherit;font-size:16px;color:var(--ink);border:1px solid var(--rule);border-radius:14px;background:var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='8' viewBox='0 0 14 8'%3E%3Cpath d='M1 1l6 6 6-6' stroke='%23465340' stroke-width='1.7' fill='none'/%3E%3C/svg%3E") no-repeat right 15px center;padding:14px 34px 14px 14px;cursor:pointer;margin:8px 0 18px}
+.ca-select{position:relative;display:block}
+.ca-preview{position:absolute;pointer-events:none;top:50%;left:7px;transform:translateY(-50%)}
+.ca-preview .lift-thumb,.ca-preview .ca-symbol{display:grid;width:42px;border-radius:10px}
+.ca-select select{padding:18px 33px 18px 58px;display:block}
+.ca-dialog select:disabled{opacity:1}
+.ca-times{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:-9px 0 20px}
+.ca-times button{border:1px solid var(--rule);border-radius:12px;min-height:42px;font-size:14px;font-weight:500}
+.ca-times button[aria-pressed=true]{background:#273427;color:white;border-color:#273427}
+.ca-remove{margin-top:10px;width:100%;color:#9f3b27;font-size:14px;min-height:42px}
+.ca-confirm{background:#873c29}
+.ca-dialog .ca-actions{margin-top:20px}
+.pv-cardio{border-block:1px solid var(--rule);margin:0 0 12px}
+.pv-cardio summary{padding:12px 2px;cursor:pointer;list-style:none;font-size:15px;font-weight:600}
+.pv-cardio summary span,.pv-cardio small{font-size:13px;font-weight:400;color:var(--muted)}
+.pv-cardio summary span{float:right}
+.pv-cardio>div{font-size:15px;font-weight:600}
+.pv-ca-fields{gap:8px}
+.pv-ca-fields select{margin:0;flex:1}
+.pv-ca-fields label{display:flex;gap:6px;align-items:center;font-size:14px}
+.pv-ca-fields input[type=number]:not([type=radio]){padding:10px 6px;margin:0;width:72px;text-align:center}
+.pv-cardio small{display:block;margin:8px 0 14px}
+@media(max-width:700px){
+ .ca-card .ca-actions{width:100%}
+ .ca-card .ca-actions>*{flex:1;padding-inline:10px;white-space:nowrap;font-size:14px}
+ .ca-summary{gap:10px}
+ .ca-summary>.ca-symbol,.ca-entry .lift-thumb,.ca-entry .ca-symbol{width:44px;border-radius:12px}
+ .ca-entry{gap:9px}
+ .ca-entry small,.ca-legend{font-size:13px}
+ .ca-entry b{font-size:15px}
+ .ca-done,.ca-add{padding-inline:14px;font-size:14px}
+ .ca-edit{padding-inline:3px}
+ .ca-head{gap:12px}
+ .ca-card .ca-head h2{font-size:20px}
+ .ca-dialog .ca-times button{font-size:13px}
+ .ca-actions{gap:6px}
+ .ca-card{scroll-margin-block:18px 100px}
+ .pv-ca-fields{flex-wrap:wrap;justify-content:space-between}
+ .pv-ca-fields select{flex-basis:100%}
+ .pv-ca-fields button{min-width:100px}
+ .ca-flag{letter-spacing:-.05em;font-size:9px}
+}
+@media(max-width:370px){
+ .ca-head .ca-add,.ca-card .ca-actions>*{font-size:13px;padding-inline:11px}
+ .ca-entry:has(.ca-done) .lift-thumb,.ca-entry:has(.ca-done) .ca-symbol{display:none}
+ .ca-dialog .ca-times button{font-size:12px}
+ .ca-select select{font-size:15px}
+ .ca-dialog .primary{gap:6px}
+}
